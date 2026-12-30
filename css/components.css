@@ -884,65 +884,68 @@
   color: var(--accent-mint);
 }
 
-/* Prominent 1.5-Second Centerpiece Win Pop Banner! */
+/* Compact Bottom-Anchored Win Pop Banner (NEVER blocks the shimmering atom cloud!) */
 .win-pop-banner {
   position: absolute;
-  inset: 0;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  top: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 18px;
+  padding: 0;
   z-index: 35;
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.72);
-  transition: opacity 260ms var(--ease-out), transform 380ms var(--ease-spring);
+  transform: translateY(14px) scale(0.92);
+  transition: opacity 240ms var(--ease-out), transform 340ms var(--ease-spring);
 }
 
 .win-pop-banner.is-showing {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0) scale(1);
 }
 
 .win-pop-card {
-  max-width: 340px;
+  max-width: 368px;
   width: 100%;
-  padding: 18px 20px;
-  border-radius: 24px;
+  padding: 11px 14px;
+  border-radius: 18px;
   text-align: center;
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 224, 102, 0.32), transparent 65%),
-    linear-gradient(160deg, rgba(48, 36, 118, 0.96), rgba(24, 18, 68, 0.97));
-  border: 2.5px solid var(--accent-gold);
+    radial-gradient(circle at 50% 0%, rgba(255, 224, 102, 0.28), transparent 65%),
+    linear-gradient(160deg, rgba(44, 34, 112, 0.94), rgba(22, 17, 64, 0.96));
+  border: 2px solid var(--accent-gold);
   box-shadow:
-    0 18px 46px rgba(5, 3, 20, 0.72),
-    0 0 36px rgba(255, 217, 61, 0.42);
+    0 12px 28px rgba(5, 3, 20, 0.65),
+    0 0 24px rgba(255, 217, 61, 0.36);
 }
 
 .win-pop-kicker {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent-gold);
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .win-pop-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 23px;
+  font-size: 18px;
   font-weight: 900;
   line-height: 1.15;
   color: #ffffff;
 }
 
 .win-pop-sub {
-  margin: 8px 0 0;
-  font-size: 13.5px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--accent-mint);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .chamber-action-wrap {
@@ -2301,4 +2304,175 @@
   font-weight: 900;
   color: var(--accent-gold);
   padding: 2px 6px;
+}
+
+/* ============================================================
+   Mobile-Native Home De-Clutter & Whitespace Polish
+   ============================================================ */
+.home-native-scroll {
+  padding: max(18px, env(safe-area-inset-top)) 18px max(30px, env(safe-area-inset-bottom));
+}
+
+.home-header.is-single-row {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.brand-title.is-single-row {
+  font-size: 21px;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: -0.025em;
+}
+
+.home-header.is-single-row .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+.home-header.is-single-row .codex-pill-btn {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+
+.hero-kicker.is-violet {
+  background: rgba(199, 125, 255, 0.22);
+  border-color: rgba(199, 125, 255, 0.56);
+  color: #e9d5ff;
+}
+
+.daily-hero-card.is-spacious,
+.hero-mission-card.is-spacious {
+  padding: 18px;
+  margin-bottom: 16px;
+  gap: 13px;
+}
+
+.weekly-orbit-bar {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+}
+
+.native-orb-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+
+.native-orb-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.native-orb-pill {
+  flex: 1;
+  min-width: 52px;
+  padding: 7px 6px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(182, 198, 255, 0.25);
+  background: rgba(15, 12, 42, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.native-orb-pill.is-filled {
+  border-style: solid;
+  border-color: rgba(255, 217, 61, 0.44);
+  background: rgba(42, 34, 98, 0.65);
+}
+
+.native-orb-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--ink-muted);
+  background: rgba(182, 198, 255, 0.12);
+}
+
+.native-orb-pill.is-filled .native-orb-dot {
+  color: var(--ink-dark);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32);
+}
+
+.native-orb-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.native-orb-pill.is-filled .native-orb-lbl {
+  color: var(--ink-primary);
+}
+
+.btn-secondary.is-sandbox-cta {
+  min-height: 48px;
+  margin-bottom: 18px;
+  border-color: rgba(182, 198, 255, 0.42);
+}
+
+.roadmap-card.is-minimal {
+  padding: 12px 14px;
+  gap: 12px;
+}
+
+/* Prominent Thumb-Zone Clear & Element Name Hint Buttons */
+.clear-chamber-btn {
+  padding: 5px 11px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 138, 165, 0.45);
+  background: rgba(94, 34, 68, 0.72);
+  color: #ffdce5;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.drawer-clear-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(255, 138, 165, 0.55);
+  background: rgba(108, 30, 62, 0.85);
+  color: #ffe3eb;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.drawer-clear-btn:active {
+  transform: scale(0.94);
+}
+
+.element-hint-btn {
+  padding: 0 9px;
+  height: 26px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(72, 229, 255, 0.58);
+  background: rgba(30, 74, 108, 0.72);
+  color: #aef4ff;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.element-hint-btn:active {
+  transform: scale(0.94);
 }

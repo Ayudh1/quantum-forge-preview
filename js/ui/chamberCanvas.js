@@ -73,6 +73,7 @@ export function mountChamberCanvas(canvas) {
   let hitStopUntil = 0;
   let fusionCharge = 0; // 0..1 while player holds Fuse Core!
   let dragHover = false;
+  let celebratingMode = false;
   let lastCx = 180;
   let lastCy = 140;
   let lastW = 0;
@@ -793,11 +794,11 @@ export function mountChamberCanvas(canvas) {
     ctx.translate(shakeX, shakeY);
 
     const cx = w / 2;
-    const cy = h / 2 + 8;
+    const cy = celebratingMode ? Math.max(74, (h - 92) / 2) : h / 2 + 8;
     lastCx = cx;
     lastCy = cy;
-    const usableH = Math.max(130, h - 86);
-    const maxR = Math.min(w * 0.44, usableH * 0.48);
+    const usableH = celebratingMode ? Math.max(110, h - 108) : Math.max(130, h - 86);
+    const maxR = Math.min(w * (celebratingMode ? 0.38 : 0.44), usableH * 0.47);
 
     drawCosmicStage(cx, cy, maxR, now);
 
@@ -845,6 +846,9 @@ export function mountChamberCanvas(canvas) {
     },
     setDragHover(isHover) {
       dragHover = Boolean(isHover);
+    },
+    setCelebratingShift(active) {
+      celebratingMode = Boolean(active);
     },
     destroy() {
       window.cancelAnimationFrame(rafId);

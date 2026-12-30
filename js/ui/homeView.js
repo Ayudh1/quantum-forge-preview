@@ -52,18 +52,17 @@ export function mountHomeView(container) {
   const l1Entries = CODEX_CATALOG.filter((c) => !c.secret && c.level === 1);
   const l2Entries = CODEX_CATALOG.filter((c) => !c.secret && c.level === 2);
 
-  function renderSlots(entries, isFive = false) {
+  function renderOrbStrip(entries) {
     return `
-      <div class="hero-slot-row ${isFive ? 'is-five' : ''}">
+      <div class="native-orb-strip">
         ${entries
           .map((entry) => {
             const filled = state.discovered.includes(entry.id);
-            const isStar = (state.starForged || []).includes(entry.id);
             const orbBg = filled ? (DISCOVERY_STYLES[entry.id]?.bg || 'var(--accent-gold)') : '';
             return `
-              <div class="hero-slot ${filled ? 'is-filled' : ''}">
-                <span class="hero-slot-orb" style="${filled ? `background:${orbBg};` : ''}">${filled ? entry.symbol : '?'}</span>
-                <span class="hero-slot-name">${filled ? `${isStar ? '★ ' : ''}${entry.shortName}` : 'Locked'}</span>
+              <div class="native-orb-pill ${filled ? 'is-filled' : ''}" title="${entry.name}">
+                <span class="native-orb-dot" style="${filled ? `background:${orbBg};` : ''}">${filled ? entry.symbol : '?'}</span>
+                <span class="native-orb-lbl">${filled ? entry.shortName : '···'}</span>
               </div>
             `;
           })
@@ -77,11 +76,10 @@ export function mountHomeView(container) {
     .join('');
 
   const roadmapHtml = ROADMAP_LEVELS.map((lv) => `
-    <button type="button" class="roadmap-card" data-roadmap-num="${lv.number}" id="roadmap-lv-${lv.number}">
+    <button type="button" class="roadmap-card is-minimal" data-roadmap-num="${lv.number}" id="roadmap-lv-${lv.number}">
       <span class="roadmap-num">${lv.number}</span>
       <div class="roadmap-meta">
         <h3>${lv.title}</h3>
-        <p>${lv.subtitle}</p>
       </div>
       <span class="roadmap-tag">${lv.tag}</span>
     </button>
@@ -89,12 +87,9 @@ export function mountHomeView(container) {
 
   container.innerHTML = `
     <div class="view-screen">
-      <div class="view-scroll">
-        <header class="home-header">
-          <div>
-            <h1 class="brand-title">Quantum Forge</h1>
-            <p class="brand-sub">Mix quarks, build 2 · 8 · 8 electron clouds, and collect elements like a Pokédex!</p>
-          </div>
+      <div class="view-scroll home-native-scroll">
+        <header class="home-header is-single-row">
+          <h1 class="brand-title is-single-row">Quantum Forge</h1>
           <div class="header-actions">
             <button type="button" class="codex-pill-btn" id="btn-open-codex" aria-label="Open Universe Codex">
               ${renderCodexPillInner(totalCore, CORE_CODEX_IDS.length, bonusCount)}
@@ -108,101 +103,71 @@ export function mountHomeView(container) {
         <div class="weekly-orbit-bar" id="weekly-orbit-bar">
           <div class="weekly-orbit-left">
             <div class="orbit-dots" aria-hidden="true">${orbitDotsHtml}</div>
-            <span class="weekly-orbit-text">Weekly Orbit: ${Math.min(orbit.weekDays, orbit.weekGoal)}/${orbit.weekGoal} Days</span>
+            <span class="weekly-orbit-text">${Math.min(orbit.weekDays, orbit.weekGoal)}/${orbit.weekGoal} Weekly Orbit</span>
           </div>
-          <span class="weekly-orbit-sub">${orbit.totalLabDays} Lab Day${orbit.totalLabDays === 1 ? '' : 's'}${starCount > 0 ? ` · ★ ${starCount}` : ''}</span>
+          <span class="weekly-orbit-sub">${orbit.totalLabDays}d${starCount > 0 ? ` · ★ ${starCount}` : ''}</span>
         </div>
 
-        <section class="daily-hero-card" id="daily-mystery-card">
+        <section class="daily-hero-card is-spacious" id="daily-mystery-card">
           <div class="hero-top">
-            <span class="hero-kicker" style="background:rgba(199,125,255,0.22);border-color:rgba(199,125,255,0.58);color:#e9d5ff;">
-              📅 Daily Mystery #${todayPuzzle.puzzleNumber}
-            </span>
-            <span class="hero-stats">${todayResult ? (todayResult.solved ? `✓ Solved (${todayResult.tries}/5)` : 'Played Today') : '5 Tries · 2 Min'}</span>
+            <span class="hero-kicker is-violet">📅 Daily #${todayPuzzle.puzzleNumber}</span>
+            <span class="hero-stats">${todayResult ? (todayResult.solved ? `✓ ${todayResult.tries}/5` : 'Done') : '5 Tries'}</span>
           </div>
-          <div class="daily-riddle-box">
-            "${todayPuzzle.riddle}"
-          </div>
-          <div class="daily-archive-row">
-            <div class="daily-archive-pills">
-              ${recentKeys
-                .map((d) => {
-                  const res = state.dailyResults?.[d.key];
-                  return `<button type="button" class="daily-day-btn ${res?.solved ? 'is-solved' : ''}" data-daily-key="${d.key}">${res?.solved ? '✓ ' : ''}${d.label}</button>`;
-                })
-                .join('')}
-            </div>
-            <span style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Zero-FOMO Archive</span>
+          <div class="daily-riddle-box">"${todayPuzzle.riddle}"</div>
+          <div class="daily-archive-pills">
+            ${recentKeys
+              .map((d) => {
+                const res = state.dailyResults?.[d.key];
+                return `<button type="button" class="daily-day-btn ${res?.solved ? 'is-solved' : ''}" data-daily-key="${d.key}">${res?.solved ? '✓ ' : ''}${d.label}</button>`;
+              })
+              .join('')}
           </div>
           ${
             todayResult
               ? `<div class="celebration-actions-row">
-                  <button type="button" class="btn-primary" id="btn-share-home-daily">Share Result Grid 📋</button>
+                  <button type="button" class="btn-primary" id="btn-share-home-daily">Share Grid 📋</button>
                   <button type="button" class="btn-secondary" id="btn-replay-daily">Replay</button>
                 </div>`
-              : `<button type="button" class="btn-primary" id="btn-start-daily">Forge Today's Mystery Atom →</button>`
+              : `<button type="button" class="btn-primary" id="btn-start-daily">Play Daily Mystery →</button>`
           }
         </section>
 
-        <section class="hero-mission-card" id="hero-level-1">
+        <section class="hero-mission-card is-spacious" id="hero-level-1">
           <div class="hero-top">
-            <span class="hero-kicker">★ Level 1 · Learn Quarks</span>
-            <span class="hero-stats">${l1Done ? '✓ Complete!' : `${l1Count}/${LEVEL1_CORE_IDS.length} Built`}</span>
+            <span class="hero-kicker">★ Level 1</span>
+            <span class="hero-stats">${l1Count}/${LEVEL1_CORE_IDS.length}</span>
           </div>
-          <div>
-            <h2 class="hero-title">Build Atom Building Blocks</h2>
-            <p class="hero-desc">Mix Red + Green + Blue quarks into White to forge a Proton and Neutron.</p>
+          <h2 class="hero-title">Quarks</h2>
+          <div class="codex-progress-track">
+            <div class="codex-progress-fill" style="width:${l1Pct}%;"></div>
           </div>
-
-          <div class="hero-codex-box">
-            <div class="hero-codex-head">
-              <strong>Level 1 Codex</strong>
-              <span>${l1Count}/${LEVEL1_CORE_IDS.length} Filled</span>
-            </div>
-            <div class="codex-progress-track">
-              <div class="codex-progress-fill" style="width:${l1Pct}%;"></div>
-            </div>
-            ${renderSlots(l1Entries, false)}
-          </div>
-
+          ${renderOrbStrip(l1Entries)}
           <button type="button" class="btn-primary" id="btn-start-level-1">
-            ${l1Done ? 'Replay Level 1: Quarks' : 'Play Level 1: Learn Quarks →'}
+            ${l1Done ? 'Replay Level 1' : 'Play Level 1 →'}
           </button>
         </section>
 
-        <section class="hero-mission-card is-level-2-card ${l1Done ? '' : 'is-locked-level'}" id="hero-level-2">
+        <section class="hero-mission-card is-level-2-card is-spacious ${l1Done ? '' : 'is-locked-level'}" id="hero-level-2">
           <div class="hero-top">
-            <span class="hero-kicker is-cyan">⚡ Level 2 · Build Elements</span>
-            <span class="hero-stats">${l2Done ? '★ Complete!' : l1Done ? `${l2Count}/${LEVEL2_CORE_IDS.length} Built` : 'Complete Lvl 1'}</span>
+            <span class="hero-kicker is-cyan">⚡ Level 2</span>
+            <span class="hero-stats">${l2Done ? `★ ${l2Count}/${LEVEL2_CORE_IDS.length}` : l1Done ? `${l2Count}/${LEVEL2_CORE_IDS.length}` : 'Locked'}</span>
           </div>
-          <div>
-            <h2 class="hero-title">Forge Real Elements &amp; Pokédex</h2>
-            <p class="hero-desc">Craft Hydrogen isotopes, Helium-4, and Carbon, plus solve Pokédex Sets to unlock Star Fusion Bricks!</p>
+          <h2 class="hero-title">Elements</h2>
+          <div class="codex-progress-track">
+            <div class="codex-progress-fill is-cyan" style="width:${l2Pct}%;"></div>
           </div>
-
-          <div class="hero-codex-box">
-            <div class="hero-codex-head">
-              <strong>Level 2 Story Codex</strong>
-              <span>${l2Count}/${LEVEL2_CORE_IDS.length} Filled${bonusCount > 0 ? ` · +${bonusCount} Bonus` : ''}</span>
-            </div>
-            <div class="codex-progress-track">
-              <div class="codex-progress-fill is-cyan" style="width:${l2Pct}%;"></div>
-            </div>
-            ${renderSlots(l2Entries, true)}
-          </div>
-
+          ${renderOrbStrip(l2Entries)}
           <button type="button" class="${l1Done ? 'btn-cyan' : 'btn-secondary'}" id="btn-start-level-2">
-            ${l1Done ? (l2Done ? 'Replay Level 2: Elements' : 'Play Level 2: Build Elements →') : 'Start Level 1 First to Unlock'}
+            ${l1Done ? (l2Done ? 'Replay Level 2' : 'Play Level 2 →') : 'Complete Level 1'}
           </button>
         </section>
 
-        <button type="button" class="btn-secondary" id="btn-start-sandbox">
-          🧪 Particle Sandbox &amp; Pokédex${pinnedEl ? ` · 🎯 Bounty #${pinnedEl.z}` : unlockedBricks.length > 0 ? ` · ${unlockedBricks.length} Star Brick${unlockedBricks.length === 1 ? '' : 's'}` : ''}
+        <button type="button" class="btn-secondary is-sandbox-cta" id="btn-start-sandbox">
+          🧪 Sandbox &amp; Pokédex${pinnedEl ? ` · 🎯 #${pinnedEl.z}` : unlockedBricks.length > 0 ? ` · ${unlockedBricks.length} Bricks` : ''}
         </button>
 
         <div class="section-label">
-          <h2>Coming Up Next (Wave 3)</h2>
-          <span>Try Daily &amp; Pokédex Sets Now</span>
+          <h2>Next Realms</h2>
         </div>
         <div class="roadmap-list">${roadmapHtml}</div>
       </div>
@@ -239,7 +204,7 @@ export function mountHomeView(container) {
     const status = await shareTextWithFallback(text);
     shareHomeBtn.textContent = `✓ ${status}`;
     window.setTimeout(() => {
-      shareHomeBtn.textContent = 'Share Result Grid 📋';
+      shareHomeBtn.textContent = 'Share Grid 📋';
     }, 2000);
   });
 

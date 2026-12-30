@@ -70,17 +70,18 @@ class QuantumSoundEngine {
     src.start();
   }
 
-  startFuseCharge() {
+  startFuseCharge(durationSec = 0.9) {
     this.stopFuseCharge();
     const ctx = this.ensureCtx();
     if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(140, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.78);
+    const dur = Math.max(0.5, Math.min(3.2, durationSec));
+    osc.frequency.setValueAtTime(125, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(540, ctx.currentTime + dur);
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.095, ctx.currentTime + 0.14);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();

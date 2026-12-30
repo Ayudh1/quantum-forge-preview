@@ -36,6 +36,10 @@ function nextUnusedColor(quarks, currentColor) {
   return currentColor;
 }
 
+function getHoldDurationMs(protons) {
+  return Math.round(Math.min(3000, 520 + Math.sqrt(Math.max(2, protons)) * 280));
+}
+
 export function mountForgeView(container) {
   let cleanups = [];
   let drawerCleanups = [];
@@ -110,6 +114,7 @@ export function mountForgeView(container) {
     window.clearTimeout(winBannerTimer);
     activeWinBanner = null;
     winPopEl.classList.remove('is-showing');
+    chamberFx.setCelebratingShift(false);
   }
 
   function stopFuseHold() {
@@ -285,7 +290,7 @@ export function mountForgeView(container) {
     chamberFx.triggerShake(massShake, 280);
     chamberFx.triggerWave('', isPerfect ? 'rgba(62, 240, 165, ALPHA)' : 'rgba(255, 224, 102, ALPHA)');
     chamberFx.triggerConfetti(isPerfect ? 42 : 26);
-    chamberFx.spawnFloatText(isPerfect ? '⚡ PERFECT FUSION!' : '⚡ CORE FUSED!', isPerfect ? '#3ef0a5' : '#ffe566');
+    chamberFx.spawnFloatText(isPerfect ? '⚡ PERFECT FUSION!' : '⚡ NUCLEUS FUSED!', isPerfect ? '#3ef0a5' : '#ffe566');
     store.updateChamber({
       nucleusFused: true,
       fusedAt: performance.now(),
@@ -295,8 +300,7 @@ export function mountForgeView(container) {
   }
 
   /**
-   * 1.5s prominent centerpiece Win Banner BEFORE launching into the Codex!
-   * Avoids duplicate simultaneous headlines by pairing the centerpiece banner with a crisp fact/action card.
+   * Bottom-anchored Win Banner BEFORE launching into the Codex so the created atom cloud is never covered!
    */
   function triggerGuidedCelebration(mission, isNewCodex, kindTag = 'core', overrideConfig = null) {
     clearToast();
@@ -367,6 +371,8 @@ export function mountForgeView(container) {
     pendingCelebration = cfg;
     activeWinBanner = cfg;
 
+    // Lift the shimmering atom & electron cloud cleanly above the bottom-anchored win banner!
+    chamberFx.setCelebratingShift(true);
     winPopEl.innerHTML = `
       <div class="win-pop-card">
         <div class="win-pop-kicker">${cfg.bannerKicker}</div>
@@ -378,10 +384,11 @@ export function mountForgeView(container) {
     lastDrawerSignature = '';
     renderUI();
 
-    const holdDurationMs = isCarbon ? 1800 : 1500;
+    const holdDurationMs = isCarbon ? 2000 : 1700;
     winBannerTimer = window.setTimeout(() => {
       winPopEl.classList.remove('is-showing');
       activeWinBanner = null;
+      chamberFx.setCelebratingShift(false);
       if (cfg.skipFlight) return;
       flyParticleToCodex(
         cfg.id,
@@ -410,13 +417,12 @@ export function mountForgeView(container) {
       if (chamber.protons === 0) {
         return {
           badge: `TRY ${triesUsed + 1}/5`,
-          text: `Read the riddle above & forge your guess atom! (${puzzle.cloudHint})`,
+          text: `Read the riddle above &amp; forge your guess atom! (${puzzle.cloudHint})`,
           ready: false,
           targetTile: null,
           targetColor: null,
         };
       }
-      const el = getElementByProtons(chamber.protons);
       const stab = getNucleusStability(chamber.protons, chamber.neutrons);
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
         if (!stab.ok) {
@@ -424,8 +430,8 @@ export function mountForgeView(container) {
             badge: 'UNSTABLE',
             text:
               chamber.neutrons < stab.minN
-                ? `<strong>${el?.name}</strong> needs at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal) before fusing!`
-                : `Too many Neutrons for <strong>${el?.name}</strong>! Toggle <strong>-1</strong> to shed Neutrons.`,
+                ? `Your <strong>${chamber.protons}-Proton nucleus</strong> needs at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal) before fusing!`
+                : `Too many Neutrons for <strong>${chamber.protons} Protons</strong>! Toggle <strong>-1</strong> to shed Neutrons.`,
             ready: false,
             targetTile: null,
             targetColor: null,
@@ -433,7 +439,7 @@ export function mountForgeView(container) {
         }
         return {
           badge: 'HOLD FUSE',
-          text: `Press &amp; hold <strong>Fuse ${el?.name} Core!</strong> below, then balance to <strong>${chamber.protons} e⁻</strong>!`,
+          text: `Press &amp; hold <strong>Hold to Fuse ${chamber.protons} Protons</strong> below, then balance to <strong>${chamber.protons} e⁻</strong>!`,
           ready: true,
           targetTile: null,
           targetColor: null,
@@ -443,7 +449,7 @@ export function mountForgeView(container) {
       if (needE > 0) {
         return {
           badge: 'CLOUD',
-          text: `Add <strong>${needE} more e⁻</strong> to balance <strong>${el?.name}</strong> and submit your guess!`,
+          text: `Add <strong>${needE} more e⁻</strong> to balance your <strong>${chamber.protons}-Proton</strong> cloud and check your guess!`,
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -451,7 +457,7 @@ export function mountForgeView(container) {
       }
       return {
         badge: 'SUBMIT!',
-        text: `Tap <strong>Check ${el?.name} (#${chamber.protons})!</strong> below to test your daily guess!`,
+        text: `Tap <strong>Check ${chamber.protons}-Proton Atom!</strong> below to test your daily guess!`,
         ready: true,
         targetTile: null,
         targetColor: null,
@@ -474,25 +480,24 @@ export function mountForgeView(container) {
           badge: bounty ? `🎯 #${bounty.z}` : 'POKÉDEX',
           text: bounty
             ? `Bounty active! Forge <strong>#${bounty.z}</strong> from the riddle above!`
-            : 'Build <strong>ANY element (#1 to #118)</strong>! Use <strong>-1</strong> anytime to trim pieces.',
+            : 'Build <strong>ANY element (#1 to #118)</strong>! Tap <strong>? Element</strong> anytime to check its name.',
           ready: false,
           targetTile: null,
           targetColor: null,
         };
       }
-      const el = getElementByProtons(chamber.protons);
       const stab = getNucleusStability(chamber.protons, chamber.neutrons);
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
         if (!stab.ok) {
           const diffN = stab.minN - chamber.neutrons;
-          const nearMiss = diffN === 1 ? `Only <strong>1 Neutron shy</strong> of stable ${el?.name}!` : null;
+          const nearMiss = diffN === 1 ? `Only <strong>1 Neutron shy</strong> of a stable ${chamber.protons}-Proton nucleus!` : null;
           return {
             badge: 'WOBBLE',
             text:
               nearMiss ||
               (chamber.neutrons < stab.minN
-                ? `<strong>${el?.name}</strong> needs at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal)!`
-                : `Too many Neutrons for <strong>${el?.name}</strong>! Toggle <strong>-1</strong> to eject extras.`),
+                ? `<strong>${chamber.protons} Protons</strong> need at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal)!`
+                : `Too many Neutrons for <strong>${chamber.protons} Protons</strong>! Toggle <strong>-1</strong> to eject extras.`),
             ready: false,
             targetTile: null,
             targetColor: null,
@@ -500,7 +505,7 @@ export function mountForgeView(container) {
         }
         return {
           badge: 'HOLD FUSE',
-          text: `Press &amp; hold <strong>Fuse ${el?.name} Core!</strong> until the golden ring locks!`,
+          text: `Press &amp; hold <strong>Hold to Fuse ${chamber.protons} Protons</strong> until the golden ring locks!`,
           ready: true,
           targetTile: null,
           targetColor: null,
@@ -510,7 +515,7 @@ export function mountForgeView(container) {
       if (needE === 1 && (chamber.protons === 2 || chamber.protons === 10 || chamber.protons === 18)) {
         return {
           badge: 'SO CLOSE!',
-          text: `Just <strong>1 Electron</strong> away from sealing Noble Gas <strong>${el?.name}</strong>!`,
+          text: 'Just <strong>1 Electron</strong> away from sealing a full Noble Gas cloud!',
           ready: true,
           targetTile: null,
           targetColor: null,
@@ -519,7 +524,7 @@ export function mountForgeView(container) {
       if (needE > 0) {
         return {
           badge: 'CLOUD',
-          text: `Fill <strong>${el?.name}'s</strong> cloud with <strong>${needE} more e⁻</strong> (expect ${chamber.protons} total)!`,
+          text: `Add <strong>${needE} more e⁻</strong> to balance your <strong>${chamber.protons}-Proton</strong> cloud (tap <strong>? Element</strong> for a hint)!`,
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -527,7 +532,7 @@ export function mountForgeView(container) {
       }
       return {
         badge: 'EVOLVE!',
-        text: `<strong>${el?.name}</strong> complete! Add more Protons &amp; Neutrons right on top to evolve up the Periodic Table!`,
+        text: `<strong>${chamber.protons}-Proton atom</strong> balanced! Add more Protons &amp; Neutrons right on top to evolve up the Periodic Table!`,
         ready: false,
         targetTile: null,
         targetColor: null,
@@ -551,7 +556,7 @@ export function mountForgeView(container) {
       if (hasDupColor) {
         return {
           badge: 'NEAR MISS',
-          text: 'Two quarks share a color! Tap <strong>Clear</strong> and pick 1 Red + 1 Green + 1 Blue for <strong>White</strong>.',
+          text: 'Two quarks share a color! Tap <strong>↺ Clear</strong> and pick 1 Red + 1 Green + 1 Blue for <strong>White</strong>.',
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -570,7 +575,7 @@ export function mountForgeView(container) {
         }
         return {
           badge: 'SO CLOSE!',
-          text: `Pure White achieved, but Charge is ${formatChargeThirds(chargeThirds)} (need <strong>${formatChargeThirds(mission.targetChargeThirds)}</strong>). Tap <strong>Clear</strong> and adjust Up/Down!`,
+          text: `Pure White achieved, but Charge is ${formatChargeThirds(chargeThirds)} (need <strong>${formatChargeThirds(mission.targetChargeThirds)}</strong>). Tap <strong>↺ Clear</strong> and adjust Up/Down!`,
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -626,13 +631,12 @@ export function mountForgeView(container) {
       chamber.neutrons > mission.targetNeutrons;
 
     if (exploringBonus) {
-      const el = getElementByProtons(chamber.protons);
       const stab = getNucleusStability(chamber.protons, chamber.neutrons);
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
         if (!stab.ok) {
           return {
             badge: 'BONUS HUNT',
-            text: `Building <strong>#${chamber.protons} ${el?.name || ''}</strong>! Add ~${stab.typical} Neutrons for Pokédex (or tap Clear for ${mission.particleName}).`,
+            text: `Building a <strong>${chamber.protons}-Proton nucleus</strong>! Add ~${stab.typical} Neutrons for Pokédex (or tap <strong>↺ Clear</strong> for ${mission.particleName}).`,
             ready: false,
             targetTile: null,
             targetColor: null,
@@ -640,7 +644,7 @@ export function mountForgeView(container) {
         }
         return {
           badge: 'BONUS HUNT',
-          text: `Hold <strong>Fuse ${el?.name} Core!</strong> to unlock it in your Pokédex!`,
+          text: `Hold <strong>Hold to Fuse ${chamber.protons} Protons</strong> to unlock this Pokédex atom!`,
           ready: true,
           targetTile: null,
           targetColor: null,
@@ -649,7 +653,7 @@ export function mountForgeView(container) {
       const needE = Math.max(0, chamber.protons - chamber.electrons);
       return {
         badge: 'BONUS HUNT',
-        text: `Fill <strong>${el?.name}'s</strong> cloud with <strong>${needE} more e⁻</strong> for Pokédex (or Clear for ${mission.particleName})!`,
+        text: `Add <strong>${needE} more e⁻</strong> for Pokédex (tap <strong>? Element</strong> to peek, or <strong>↺ Clear</strong> for ${mission.particleName})!`,
         ready: false,
         targetTile: null,
         targetColor: null,
@@ -663,7 +667,7 @@ export function mountForgeView(container) {
     if (mission.needsFuse && pDiff === 0 && nDiff === 0 && !chamber.nucleusFused) {
       return {
         badge: 'HOLD FUSE',
-        text: 'Protons push apart! Press &amp; hold <strong>Fuse Core!</strong> until the golden ring locks!',
+        text: `Protons push apart! Press &amp; hold <strong>Hold to Fuse ${chamber.protons} Protons</strong> until the golden ring locks!`,
         ready: true,
         targetTile: null,
         targetColor: null,
@@ -685,7 +689,7 @@ export function mountForgeView(container) {
       if (mission.id === 'mission-c12' && chamber.protons === 0) {
         return {
           badge: 'STAR POWER',
-          text: 'Forge <strong>6p⁺ 6n⁰</strong> (try <strong>Helium Core</strong> 3× like a real star!), Hold-to-Fuse, then balance <strong>6 e⁻</strong>!',
+          text: 'Forge <strong>6p⁺ 6n⁰</strong> (try <strong>He Nucleus</strong> 3× like a real star!), Hold-to-Fuse, then balance <strong>6 e⁻</strong>!',
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -704,7 +708,7 @@ export function mountForgeView(container) {
       const blocksLeft = Math.min(Math.floor(pDiff / 2), Math.floor(nDiff / 2));
       return {
         badge: 'HINT ON',
-        text: `Tap <strong>Helium Core (+2p +2n)</strong> ${blocksLeft === 1 ? '1 more time' : `${blocksLeft} times`} to build Carbon's core!`,
+        text: `Tap <strong>He Nucleus (+2p +2n)</strong> ${blocksLeft === 1 ? '1 more time' : `${blocksLeft} times`} to build Carbon's nucleus!`,
         ready: false,
         targetTile: 'heliumBlock',
         targetColor: null,
@@ -714,7 +718,7 @@ export function mountForgeView(container) {
     if (pDiff > 0) {
       return {
         badge: mission.isOnboarding ? 'STEP 1' : 'HINT ON',
-        text: `Tap <strong>Proton (+1)</strong> ${pDiff === 1 ? '1 time' : `${pDiff} times`} to build the center of ${mission.particleName}!`,
+        text: `Tap <strong>Proton (+1)</strong> ${pDiff === 1 ? '1 time' : `${pDiff} times`} to build the nucleus of ${mission.particleName}!`,
         ready: false,
         targetTile: 'proton',
         targetColor: null,
@@ -1041,7 +1045,7 @@ export function mountForgeView(container) {
 
     const nextEl = getElementByProtons(nextProtons + 1);
     const keepLabel = nextEl
-      ? `Keep Building (→ #${nextEl.z} ${nextEl.symbol}) →`
+      ? `Keep Building (+1p → #${nextEl.z}) →`
       : 'Keep Building →';
 
     if (match.kind === 'bonusElement') {
@@ -1132,7 +1136,7 @@ export function mountForgeView(container) {
     const removing = playMode !== 'guided' && ejectMode;
     const part = PARTICLES[kind];
 
-    // Stellar Fusion Bricks (Helium, Carbon, Oxygen, Silicon, Iron Core!)
+    // Stellar Fusion Bricks (Helium, Carbon, Oxygen, Silicon, Iron Nucleus!)
     if (part && part.category === 'brick') {
       if (removing) {
         const nextP = Math.max(0, chamber.protons - part.protons * step);
@@ -1153,7 +1157,7 @@ export function mountForgeView(container) {
       if (chamber.protons + addP > 118) {
         soundEngine.playRepelOrWarn();
         shakeTile(kind);
-        showToast('<strong>Max Element #118 (Oganesson) reached!</strong> Switch to ×1 or fuse your core.', 'warn', 2800);
+        showToast('<strong>Max Element #118 (Oganesson) reached!</strong> Switch to ×1 or fuse your nucleus.', 'warn', 2800);
         return false;
       }
       const nextP = chamber.protons + addP;
@@ -1251,7 +1255,7 @@ export function mountForgeView(container) {
         soundEngine.playRepelOrWarn();
         shakeTile('electron');
         store.recordMistake();
-        showToast('<strong>Build the center first!</strong> Drop a Proton so the electron cloud can form around it.', 'warn', 3000);
+        showToast('<strong>Build the nucleus first!</strong> Drop a Proton so the electron cloud can form around it.', 'warn', 3000);
         return false;
       }
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
@@ -1259,15 +1263,18 @@ export function mountForgeView(container) {
         shakeTile('electron');
         store.recordMistake();
         const stab = getNucleusStability(chamber.protons, chamber.neutrons);
-        const el = getElementByProtons(chamber.protons);
         if (!stab.ok) {
           showToast(
-            `<strong>Add Neutron glue first!</strong> ${chamber.protons} Protons (${el?.name || ''}) need at least <strong>${stab.minN} Neutrons</strong> before fusing.`,
+            `<strong>Add Neutron glue first!</strong> ${chamber.protons} Protons need at least <strong>${stab.minN} Neutrons</strong> before fusing.`,
             'warn',
             3600
           );
         } else {
-          showToast('<strong>Hold to Fuse first!</strong> Press &amp; hold the glowing <strong>Fuse Core!</strong> button in the chamber.', 'warn', 3200);
+          showToast(
+            `<strong>Hold to Fuse first!</strong> Press &amp; hold <strong>Hold to Fuse ${chamber.protons} Protons</strong> in the chamber.`,
+            'warn',
+            3200
+          );
         }
         return false;
       }
@@ -1313,12 +1320,12 @@ export function mountForgeView(container) {
     return mode === 'quark' ? handleQuarkChamberAction(kind) : handleAtomChamberAction(kind);
   }
 
-  function bindHoldToFuse(btn) {
+  function bindHoldToFuse(btn, protons = 2) {
     if (!btn) return;
     const fillEl = btn.querySelector('.fuse-charge-fill');
     const labelEl = btn.querySelector('.fuse-btn-label');
-    const origText = labelEl ? labelEl.textContent : '⚡ Hold to Fuse!';
-    const holdDurationMs = 680;
+    const origText = labelEl ? labelEl.textContent : `⚡ Hold to Fuse ${protons} Protons`;
+    const holdDurationMs = getHoldDurationMs(protons);
 
     function finishHold(fromRelease) {
       if (!fuseHolding) return;
@@ -1332,7 +1339,11 @@ export function mountForgeView(container) {
         executeFusion(pct >= 0.68 && pct < 0.99);
       } else {
         soundEngine.playRepelOrWarn();
-        showToast('<strong>Hold a tiny bit longer!</strong> Keep pressing until the golden ring snaps shut!', 'warn', 2600);
+        showToast(
+          `<strong>More energy needed!</strong> Hold longer to squeeze ${protons} Protons past their push!`,
+          'warn',
+          2800
+        );
       }
     }
 
@@ -1342,7 +1353,7 @@ export function mountForgeView(container) {
       fuseHolding = true;
       fuseHoldStart = performance.now();
       btn.classList.add('is-charging');
-      soundEngine.startFuseCharge();
+      soundEngine.startFuseCharge(holdDurationMs / 1000);
       try {
         btn.setPointerCapture(e.pointerId);
       } catch {
@@ -1355,7 +1366,7 @@ export function mountForgeView(container) {
         chamberFx.setFusionCharge(pct);
         if (fillEl) fillEl.style.width = `${Math.round(pct * 100)}%`;
         if (labelEl) {
-          labelEl.textContent = pct >= 0.72 ? '⚡ RELEASE NOW!' : '⚡ Squeezing Core...';
+          labelEl.textContent = pct >= 0.72 ? '⚡ RELEASE NOW!' : `⚡ Energy ${Math.round(pct * 100)}%...`;
         }
         if (pct >= 1) {
           finishHold(false);
@@ -1449,7 +1460,7 @@ export function mountForgeView(container) {
             <h2 class="goal-title" id="hud-goal">${playMode === 'guided' ? mission.goalTitle : 'Free Quark Lab'}</h2>
           </div>
           ${hintBtnHtml}
-          <button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>Clear</button>
+          ${playMode === 'guided' ? `<button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>↺ Clear</button>` : ''}
         </div>
 
         <div class="goal-meters-row">
@@ -1510,18 +1521,26 @@ export function mountForgeView(container) {
       const shells = getShellDistribution(chamber.electrons);
       const dailyPuzzle = playMode === 'daily' ? getDailyPuzzleForDate(state.dailyDateKey) : null;
       const pinnedEl = playMode === 'sandbox' && state.pinnedBountyZ ? getElementByProtons(state.pinnedBountyZ) : null;
+      const exploringBonus =
+        playMode === 'guided' &&
+        (chamber.protons > mission.targetProtons || chamber.neutrons > mission.targetNeutrons);
+      const showElementHintBtn =
+        !pendingCelebration && chamber.protons > 0 && (playMode !== 'guided' || exploringBonus);
+      const elementHintHtml = showElementHintBtn
+        ? '<button type="button" class="element-hint-btn" id="btn-element-hint" aria-label="Check element name hint">? Element</button>'
+        : '';
 
       const topTag = playMode === 'guided' ? 'GOAL' : playMode === 'daily' ? 'MYSTERY' : 'ATOM';
       const topHeadline =
         playMode === 'guided'
           ? mission.goalTitle
           : playMode === 'daily'
-            ? liveEl
-              ? `Guess: #${liveEl.z} ${liveEl.name}`
-              : `Daily Riddle #${dailyPuzzle.puzzleNumber}`
-            : liveEl
-              ? `#${liveEl.z} ${liveEl.name} (${liveEl.symbol})`
-              : 'Forge Any Element';
+            ? chamber.protons > 0
+              ? `Daily #${dailyPuzzle.puzzleNumber} · ${chamber.protons}p⁺`
+              : `Daily Mystery #${dailyPuzzle.puzzleNumber}`
+            : chamber.protons > 0
+              ? `${chamber.protons} Proton${chamber.protons === 1 ? '' : 's'}`
+              : 'Build Any Atom';
 
       const dailyRiddleRow =
         playMode === 'daily' && dailyPuzzle
@@ -1553,24 +1572,25 @@ export function mountForgeView(container) {
             <span class="goal-tag">${topTag}</span>
             <h2 class="goal-title" id="hud-goal">${topHeadline}</h2>
           </div>
-          ${hintBtnHtml}
-          <button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>Clear</button>
+          ${elementHintHtml}
+          ${exploringBonus ? '' : hintBtnHtml}
+          ${playMode === 'guided' ? `<button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>↺ Clear</button>` : ''}
         </div>
 
         ${dailyRiddleRow}
         ${bountyRow}
 
         <div class="goal-meters-row">
-          <button type="button" class="readout-trigger ${coreMet ? 'is-met' : ''}" id="btn-tip-core" aria-label="Explain Atom Core">
+          <button type="button" class="readout-trigger ${coreMet ? 'is-met' : ''}" id="btn-tip-core" aria-label="Explain Atomic Nucleus">
             <div class="readout-stack">
-              <span class="readout-label">Center Core</span>
+              <span class="readout-label">Nucleus</span>
               <span class="readout-val-row">
                 <span class="readout-val ${coreMet ? 'is-target' : ''}" id="readout-core">${chamber.protons}p⁺ ${chamber.neutrons}n⁰</span>
                 <span class="readout-goal ${coreMet ? 'is-target' : ''}">${
                   playMode === 'guided'
                     ? `→ ${mission.targetCoreText}${coreMet ? ' ✓' : ''}`
-                    : liveEl
-                      ? `${liveEl.symbol}${coreMet ? ' ✓' : ''}`
+                    : coreMet
+                      ? 'Fused ✓'
                       : ''
                 }</span>
               </span>
@@ -1608,6 +1628,16 @@ export function mountForgeView(container) {
       goalCardEl.querySelector('#btn-tip-charge')?.addEventListener('click', () => {
         soundEngine.playTap();
         openPhysicsTooltip('charge_atom');
+      });
+      goalCardEl.querySelector('#btn-element-hint')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        if (liveEl) {
+          showToast(
+            `<strong>Element Hint:</strong> ${chamber.protons} Proton${chamber.protons === 1 ? '' : 's'} = <strong>${liveEl.name} (${liveEl.symbol})</strong>!`,
+            'ok',
+            4200
+          );
+        }
       });
       goalCardEl.querySelector('#btn-clear-bounty')?.addEventListener('click', () => {
         soundEngine.playTap();
@@ -1647,19 +1677,18 @@ export function mountForgeView(container) {
       (chamber.protons === 1 || chamber.nucleusFused);
 
     if (!pendingCelebration && canFuseNow) {
-      const elFuse = getElementByProtons(chamber.protons);
+      const holdMs = getHoldDurationMs(chamber.protons);
       actionWrapEl.innerHTML = `
-        <button type="button" class="fuse-action-btn" id="btn-tunnel-fuse">
+        <button type="button" class="fuse-action-btn" id="btn-tunnel-fuse" data-hold-ms="${holdMs}">
           <span class="fuse-charge-fill"></span>
-          <span class="fuse-btn-label">⚡ Hold to Fuse ${elFuse ? elFuse.name : ''} Core!</span>
+          <span class="fuse-btn-label">⚡ Hold to Fuse ${chamber.protons} Protons</span>
         </button>
       `;
-      bindHoldToFuse(actionWrapEl.querySelector('#btn-tunnel-fuse'));
+      bindHoldToFuse(actionWrapEl.querySelector('#btn-tunnel-fuse'), chamber.protons);
     } else if (canSubmitDaily) {
-      const elGuess = getElementByProtons(chamber.protons);
       actionWrapEl.innerHTML = `
         <button type="button" class="fuse-action-btn" id="btn-submit-daily">
-          <span class="fuse-btn-label">🧪 Check ${elGuess ? `${elGuess.name} (#${elGuess.z})` : 'Guess'}!</span>
+          <span class="fuse-btn-label">🧪 Check ${chamber.protons}-Proton Atom!</span>
         </button>
       `;
       actionWrapEl.querySelector('#btn-submit-daily')?.addEventListener('click', () => {
@@ -1803,15 +1832,16 @@ export function mountForgeView(container) {
                           .join('')}
                       </div>
                     </div>`
-                  : '<span style="font-size:11px;font-weight:800;color:var(--ink-secondary);">Free Quark Sandbox</span>'
+                  : '<span style="font-size:11px;font-weight:800;color:var(--ink-secondary);">Free Quark Lab</span>'
               }
-              ${
-                playMode === 'sandbox'
-                  ? `<button type="button" class="clear-chamber-btn" id="btn-switch-sandbox" style="padding:5px 10px;">
-                      ${mode === 'quark' ? 'Elements Lab' : 'Quarks Lab'}
-                    </button>`
-                  : `<span style="font-size:10.5px;font-weight:800;color:var(--accent-gold);">Daily Forge</span>`
-              }
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button type="button" class="drawer-clear-btn" id="btn-drawer-clear" aria-label="Clear chamber">↺ Clear</button>
+                ${
+                  playMode === 'sandbox'
+                    ? `<button type="button" class="brick-chip" id="btn-switch-sandbox">${mode === 'quark' ? 'Atoms' : 'Quarks'}</button>`
+                    : ''
+                }
+              </div>
             </div>`
           : '';
 
@@ -1904,13 +1934,19 @@ export function mountForgeView(container) {
         soundEngine.playTap();
         store.toggleEjectMode();
       });
+      drawerEl.querySelector('#btn-drawer-clear')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        stopFuseHold();
+        store.resetChamber();
+        clearToast();
+      });
       drawerEl.querySelectorAll('.batch-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           soundEngine.playTap();
           store.setBatchStep(Number(btn.getAttribute('data-batch')));
         });
       });
-      drawerEl.querySelectorAll('.brick-chip').forEach((btn) => {
+      drawerEl.querySelectorAll('.brick-chip[data-brick]').forEach((btn) => {
         btn.addEventListener('click', () => {
           soundEngine.playTap();
           store.setActiveBrick(btn.getAttribute('data-brick'));
