@@ -1,28 +1,45 @@
-import { QCD_COLORS, getShellDistribution } from '../data/physicsData.js';
+import {
+  MISSIONS,
+  QCD_COLORS,
+  getNucleusStability,
+  getShellDistribution,
+} from '../data/physicsData.js';
 import { store } from '../state/store.js';
 
 /**
- * Playful 60fps Cosmic Toybox Quantum Canvas:
- * - Vibrant starry twilight cosmos with soft glowing nebula rings
- * - Bouncy spring-in drops for quarks & nucleons
- * - Visual R + G + B -> Pure White starlight burst + golden Gluon springs
- * - Multi-nucleon 3D-shaded cluster packing supporting Elements #1 through #118
- * - Realistic shimmering 2 · 8 · 8 Quantum Electron Probability Clouds (NO circling planet balls!)
- * - Expanding quantum wave pulse on electron drops + joyful confetti bursts!
+ * Playful 60fps Cosmic Toybox Quantum Canvas (Wave 1+2 Juice Edition):
+ * - Hold-to-Fuse inward compression + golden Sweet-Spot Ring + spring-implosion lerp
+ * - 40ms Hit-Stop + mass-scaled damped screen shake (honors prefers-reduced-motion)
+ * - Magnetic drag-over chamber glow + nuclear instability wobble aura
+ * - Floating celebratory callouts ("⚡ PERFECT FUSION!", "★ INNER CLOUD SEALED!")
+ * - Realistic shimmering 2 · 8 · 8 Quantum Electron Probability Clouds
+ * - Dynamic mode dispatch (no hardcoded missionIndex <= 1!)
  */
 export function mountChamberCanvas(canvas) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return { destroy: () => {}, triggerWave: () => {}, triggerConfetti: () => {} };
+  if (!ctx) {
+    return {
+      destroy: () => {},
+      triggerWave: () => {},
+      triggerConfetti: () => {},
+      triggerShake: () => {},
+      triggerHitStop: () => {},
+      spawnFloatText: () => {},
+      setFusionCharge: () => {},
+      setDragHover: () => {},
+    };
+  }
 
-  // Deterministic quantum probability field samples for each 2 · 8 · 8 shell
-  // Points twinkle & flicker in place across the probability distribution (|psi|^2), never orbiting like planets!
+  const reducedMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function buildCloudField(count, minFrac, maxFrac, seedOffset) {
     return Array.from({ length: count }, (_, i) => {
       const s = i + seedOffset;
       const u1 = ((s * 73 + 19) % 100) / 100;
       const u2 = ((s * 41 + 37) % 100) / 100;
       const u3 = ((s * 29 + 11) % 100) / 100;
-      // Soft radial peak near the shell's highest probability band
       const bandT = (u1 + u2) * 0.5;
       return {
         angle: s * 2.3999632 + u3 * 0.6,
@@ -51,6 +68,11 @@ export function mountChamberCanvas(canvas) {
   let rafId = 0;
   let activeWave = null;
   let confetti = [];
+  let floatTexts = [];
+  let shakeState = { intensity: 0, startedAt: 0, duration: 280 };
+  let hitStopUntil = 0;
+  let fusionCharge = 0; // 0..1 while player holds Fuse Core!
+  let dragHover = false;
   let lastCx = 180;
   let lastCy = 140;
   let lastW = 0;
@@ -125,37 +147,50 @@ export function mountChamberCanvas(canvas) {
     ctx.stroke();
   }
 
-  function drawRepulsionArc(x1, y1, x2, y2, now) {
+  function drawRepulsionArc(x1, y1, x2, y2, now, intensity = 1) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy);
-    if (len < 10) return;
+    if (len < 8) return;
     const nx = -dy / len;
     const ny = dx / len;
     ctx.beginPath();
     for (let i = 0; i <= 12; i += 1) {
       const t = i / 12;
       const env = Math.sin(t * Math.PI);
-      const jag = Math.sin(i * 3.2 + now * 0.028) * 7 * env;
+      const jag = Math.sin(i * 3.2 + now * (0.028 + intensity * 0.02)) * (6.5 + intensity * 3.5) * env;
       const px = x1 + dx * t + nx * jag;
       const py = y1 + dy * t + ny * jag;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    ctx.strokeStyle = 'rgba(255, 117, 148, 0.9)';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = intensity > 1.3 ? 'rgba(255, 229, 102, 0.95)' : 'rgba(255, 117, 148, 0.9)';
+    ctx.lineWidth = 2 + intensity * 0.7;
     ctx.stroke();
   }
 
   function drawCosmicStage(cx, cy, maxR, now) {
     const bgGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR * 1.18);
-    bgGlow.addColorStop(0, 'rgba(130, 96, 255, 0.22)');
+    bgGlow.addColorStop(0, dragHover ? 'rgba(72, 229, 255, 0.32)' : 'rgba(130, 96, 255, 0.22)');
     bgGlow.addColorStop(0.55, 'rgba(56, 182, 255, 0.09)');
     bgGlow.addColorStop(1, 'rgba(18, 14, 52, 0)');
     ctx.fillStyle = bgGlow;
     ctx.beginPath();
     ctx.arc(cx, cy, maxR * 1.18, 0, Math.PI * 2);
     ctx.fill();
+
+    // Magnetic Drop Target Ring when dragging any particle over the chamber!
+    if (dragHover) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 0.96 + Math.sin(now * 0.012) * 3, 0, Math.PI * 2);
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = 'rgba(255, 229, 102, 0.85)';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     for (const d of starMotes) {
       const a = d.angle + now * 0.00007;
@@ -208,7 +243,6 @@ export function mountChamberCanvas(canvas) {
   }
 
   function drawQuarkChamber(cx, cy, maxR, chamber, now) {
-    // Soft arena guide rings for Quark Forge
     [0.48, 0.88].forEach((ratio, idx) => {
       ctx.beginPath();
       ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
@@ -339,26 +373,18 @@ export function mountChamberCanvas(canvas) {
     }
   }
 
-  /**
-   * Realistic Shimmering Quantum Electron Probability Clouds across the 2 · 8 · 8 Shells!
-   * Instead of planet-like beads orbiting in circles, each occupied shell glows as a
-   * fuzzy radial probability density cloud with flickering quantum detection flashes.
-   */
   function drawQuantumElectronClouds(cx, cy, maxR, chamber, now) {
     const shells = getShellDistribution(chamber.electrons);
     const r1 = Math.min(maxR * 0.5, 56);
     const r2 = Math.min(maxR * 0.78, 86);
     const r3 = Math.min(maxR * 1.04, 114);
 
-    // Subtle concentric 2 · 8 · 8 shell capacity halos (always visible in Atom mode so 2 · 8 · 8 is unmistakable!)
     const ringSpecs = [
       { r: r1, cap: 2, filled: shells.s1, rgb: '72, 229, 255', label: '2' },
       { r: r2, cap: 8, filled: shells.s2, rgb: '199, 125, 255', label: '8' },
       { r: r3, cap: 8, filled: shells.s3, rgb: '62, 240, 165', label: '8' },
     ];
 
-    // Draw volumetric probability density fogs from outer to inner
-    // Shell 4+ (Golden outer valence haze for Z > 18)
     if (shells.s4 > 0) {
       const fillRatio = Math.min(1, shells.s4 / 12);
       const r4 = r3 + 16;
@@ -386,7 +412,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Shell 3 Probability Cloud (3s/3p, Mint Green, holds up to 8 electrons)
     if (shells.s3 > 0) {
       const f3 = shells.s3 / 8;
       const breath = 1 + Math.sin(now * 0.0028) * 0.03;
@@ -415,7 +440,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Shell 2 Probability Cloud (2s/2p, Electric Violet, holds up to 8 electrons)
     if (shells.s2 > 0) {
       const f2 = shells.s2 / 8;
       const breath = 1 + Math.sin(now * 0.0032 + 1.1) * 0.03;
@@ -444,7 +468,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Shell 1 Probability Cloud (1s, Electric Cyan, holds up to 2 electrons)
     if (shells.s1 > 0) {
       const f1 = shells.s1 / 2;
       const breath = 1 + Math.sin(now * 0.0036 + 2.2) * 0.035;
@@ -472,7 +495,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Expanding quantum probability ripple whenever a new electron enters the cloud!
     if (chamber.lastElectronAt && now - chamber.lastElectronAt < 480) {
       const t = (now - chamber.lastElectronAt) / 480;
       const targetShellR = shells.s4 > 0 ? r3 + 12 : shells.s3 > 0 ? r3 : shells.s2 > 0 ? r2 : r1;
@@ -485,7 +507,6 @@ export function mountChamberCanvas(canvas) {
       ctx.stroke();
     }
 
-    // Concentric 2 · 8 · 8 subtle boundary guides + tiny capacity tags on top-right diagonal
     ctx.save();
     for (const spec of ringSpecs) {
       const isFull = spec.filled >= spec.cap;
@@ -498,7 +519,6 @@ export function mountChamberCanvas(canvas) {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Tiny orbital capacity pill (2, 8, 8) positioned cleanly at -42 deg diagonal
       const lx = cx + Math.cos(-0.74) * spec.r;
       const ly = cy + Math.sin(-0.74) * spec.r;
       ctx.fillStyle = isActive ? 'rgba(18, 14, 52, 0.92)' : 'rgba(18, 14, 52, 0.72)';
@@ -543,10 +563,8 @@ export function mountChamberCanvas(canvas) {
       return;
     }
 
-    // Draw the 2 · 8 · 8 Quantum Electron Clouds behind the nucleus!
     drawQuantumElectronClouds(cx, cy, maxR, chamber, now);
 
-    // Interleave protons & neutrons cleanly; cap visual beads at 48 for smooth 60fps even on Gold (#79)
     const maxDraw = 48;
     const scaleRatio = totalNucleons > maxDraw ? maxDraw / totalNucleons : 1;
     const drawP = Math.max(chamber.protons > 0 ? 1 : 0, Math.round(chamber.protons * scaleRatio));
@@ -560,6 +578,13 @@ export function mountChamberCanvas(canvas) {
     }
 
     const repelling = chamber.protons >= 2 && !chamber.nucleusFused;
+    const stab = getNucleusStability(chamber.protons, chamber.neutrons);
+    const unstableWobble = chamber.protons >= 2 && !stab.ok;
+
+    // Smooth spring-implosion lerp for 360ms right after fusion!
+    const fuseAge = chamber.fusedAt ? Math.min(1, (now - chamber.fusedAt) / 360) : 1;
+    const implosionEase = chamber.nucleusFused ? 1 - Math.pow(1 - fuseAge, 3) : 0;
+
     const baseR =
       interleaved.length <= 4
         ? 14.5
@@ -572,26 +597,76 @@ export function mountChamberCanvas(canvas) {
     const dropBounce = chamber.lastDropAt ? Math.min(1, (now - chamber.lastDropAt) / 260) : 1;
     const popScale = dropBounce < 1 ? 0.92 + 0.12 * Math.sin(dropBounce * Math.PI) : 1;
 
+    // While Holding-to-Fuse (fusionCharge 0..1), nucleons visibly compress inward against tension!
+    const squeezeFactor = repelling ? 1 - fusionCharge * 0.68 : 1;
+
     const coords = interleaved.map((n, i) => {
       if (interleaved.length === 1) {
         return { ...n, x: cx, y: cy };
       }
-      if (repelling) {
-        const spread = Math.min(maxR * 0.36, interleaved.length <= 4 ? 28 : 34);
-        const ang = (i / interleaved.length) * Math.PI * 2 + now * 0.0007;
-        const ring = i % 2 === 0 ? spread : spread * 0.52;
-        const jitter = Math.sin(now * 0.02 + i * 2.1) * 2.6;
-        return { ...n, x: cx + Math.cos(ang) * ring + jitter, y: cy + Math.sin(ang) * ring - jitter };
-      }
-      // Compact golden-spiral cluster staying neatly inside Shell 1
+      const spreadBase = Math.min(maxR * 0.36, interleaved.length <= 4 ? 28 : 34);
+      const repAng = (i / interleaved.length) * Math.PI * 2 + now * (0.0007 + fusionCharge * 0.0025);
+      const repRing = (i % 2 === 0 ? spreadBase : spreadBase * 0.54) * squeezeFactor;
+      const wobbleAmp = unstableWobble ? 4.8 : 2.2 + fusionCharge * 3.2;
+      const jitX = Math.sin(now * (unstableWobble ? 0.036 : 0.022) + i * 2.1) * wobbleAmp;
+      const jitY = Math.cos(now * (unstableWobble ? 0.038 : 0.024) + i * 1.7) * wobbleAmp;
+      const repX = cx + Math.cos(repAng) * repRing + jitX;
+      const repY = cy + Math.sin(repAng) * repRing + jitY;
+
+      // Packed fused raspberry coordinates
       const dist = i === 0 ? 0 : Math.sqrt(i) * (baseR * 0.88);
       const ang = i * 2.3999632 + now * 0.00045;
+      const fusedX = cx + Math.cos(ang) * dist;
+      const fusedY = cy + Math.sin(ang) * dist;
+
+      if (repelling) {
+        return { ...n, x: repX, y: repY };
+      }
+      // Smooth implosion lerp from repelling -> fused!
       return {
         ...n,
-        x: cx + Math.cos(ang) * dist,
-        y: cy + Math.sin(ang) * dist,
+        x: repX + (fusedX - repX) * implosionEase,
+        y: repY + (fusedY - repY) * implosionEase,
       };
     });
+
+    // Unstable neutron-balance warning halo (gentle amber pulse!)
+    if (unstableWobble) {
+      const warnR = 46 + Math.sin(now * 0.015) * 4;
+      const warnGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, warnR);
+      warnGrad.addColorStop(0, 'rgba(255, 117, 148, 0.28)');
+      warnGrad.addColorStop(1, 'rgba(255, 117, 148, 0)');
+      ctx.fillStyle = warnGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, warnR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Hold-to-Fuse Golden Sweet-Spot Compression Ring!
+    if (repelling && fusionCharge > 0.02) {
+      const outerRingR = Math.max(22, 62 * (1 - fusionCharge * 0.56));
+      const inSweetSpot = fusionCharge >= 0.72;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+      ctx.strokeStyle = inSweetSpot ? 'rgba(62, 240, 165, 0.95)' : 'rgba(255, 217, 61, 0.52)';
+      ctx.lineWidth = inSweetSpot ? 3.5 : 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRingR, 0, Math.PI * 2);
+      ctx.strokeStyle = inSweetSpot ? '#3ef0a5' : '#ffe566';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      if (inSweetSpot) {
+        ctx.fillStyle = '#3ef0a5';
+        ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ RELEASE FOR PERFECT FUSION!', cx, cy - 42);
+      }
+      ctx.restore();
+    }
 
     if (repelling) {
       const protonCoords = coords.filter((c) => c.kind === 'proton');
@@ -599,12 +674,12 @@ export function mountChamberCanvas(canvas) {
       for (let i = 0; i < maxArcs; i += 1) {
         const a = protonCoords[i];
         const b = protonCoords[(i + 1) % maxArcs];
-        if (a && b && a !== b) drawRepulsionArc(a.x, a.y, b.x, b.y, now);
+        if (a && b && a !== b) drawRepulsionArc(a.x, a.y, b.x, b.y, now, 1 + fusionCharge * 1.4);
       }
     } else if (totalNucleons >= 2) {
       const glowR = totalNucleons <= 4 ? 36 : 42;
       const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
-      coreGlow.addColorStop(0, 'rgba(255, 224, 102, 0.42)');
+      coreGlow.addColorStop(0, 'rgba(255, 224, 102, 0.44)');
       coreGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
       ctx.fillStyle = coreGlow;
       ctx.beginPath();
@@ -662,13 +737,60 @@ export function mountChamberCanvas(canvas) {
       }
       ctx.globalAlpha = 1;
     }
+
+    // Floating tactile callout texts ("⚡ PERFECT FUSION!", "★ CLOUD SEALED!")
+    if (floatTexts.length > 0) {
+      floatTexts = floatTexts.filter((ft) => now - ft.born < ft.life);
+      for (const ft of floatTexts) {
+        const t = (now - ft.born) / ft.life;
+        const y = ft.y - t * 38;
+        const alpha = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(12, 9, 36, 0.75)';
+        ctx.fillText(ft.text, ft.x, y + 1.5);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, y);
+        ctx.restore();
+      }
+    }
   }
 
   function renderFrame(now) {
+    if (now < hitStopUntil) {
+      rafId = window.requestAnimationFrame(renderFrame);
+      return;
+    }
+
     resize();
     const w = lastW || canvas.getBoundingClientRect().width;
     const h = lastH || canvas.getBoundingClientRect().height;
     ctx.clearRect(0, 0, w, h);
+
+    // Damped mass-scaled screen shake (respects prefers-reduced-motion)
+    let shakeX = 0;
+    let shakeY = 0;
+    if (!reducedMotion && shakeState.intensity > 0) {
+      const elapsed = now - shakeState.startedAt;
+      if (elapsed < shakeState.duration) {
+        const decay = 1 - elapsed / shakeState.duration;
+        const mag = shakeState.intensity * decay;
+        shakeX = (Math.random() * 2 - 1) * mag;
+        shakeY = (Math.random() * 2 - 1) * mag;
+      } else {
+        shakeState.intensity = 0;
+      }
+    }
+    if (!reducedMotion && fusionCharge > 0.2) {
+      const humShake = fusionCharge * 2.2;
+      shakeX += (Math.random() * 2 - 1) * humShake;
+      shakeY += (Math.random() * 2 - 1) * humShake;
+    }
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
 
     const cx = w / 2;
     const cy = h / 2 + 8;
@@ -680,18 +802,21 @@ export function mountChamberCanvas(canvas) {
     drawCosmicStage(cx, cy, maxR, now);
 
     const state = store.getState();
-    const isQuark =
+    const activeMode =
       state.playMode === 'sandbox'
-        ? state.sandboxTab === 'quark'
-        : state.missionIndex <= 1;
+        ? state.sandboxTab
+        : state.playMode === 'daily'
+          ? 'atom'
+          : MISSIONS[state.missionIndex]?.mode || 'quark';
 
-    if (isQuark) {
+    if (activeMode === 'quark') {
       drawQuarkChamber(cx, cy, maxR, state.chamber, now);
     } else {
       drawAtomChamber(cx, cy, maxR, state.chamber, now);
     }
 
     drawEffects(cx, cy, maxR, now);
+    ctx.restore();
     rafId = window.requestAnimationFrame(renderFrame);
   }
 
@@ -703,6 +828,23 @@ export function mountChamberCanvas(canvas) {
     },
     triggerConfetti(count = 52) {
       spawnConfetti(lastCx, lastCy, count);
+    },
+    triggerShake(intensity = 5, duration = 260) {
+      if (reducedMotion) return;
+      shakeState = { intensity: Math.min(10, intensity), startedAt: performance.now(), duration };
+    },
+    triggerHitStop(ms = 40) {
+      if (reducedMotion) return;
+      hitStopUntil = performance.now() + ms;
+    },
+    spawnFloatText(text, color = '#ffe566') {
+      floatTexts.push({ text, color, x: lastCx, y: lastCy - 26, born: performance.now(), life: 1150 });
+    },
+    setFusionCharge(val) {
+      fusionCharge = Math.max(0, Math.min(1, val));
+    },
+    setDragHover(isHover) {
+      dragHover = Boolean(isHover);
     },
     destroy() {
       window.cancelAnimationFrame(rafId);

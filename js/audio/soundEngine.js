@@ -3,6 +3,8 @@ import { store } from '../state/store.js';
 class QuantumSoundEngine {
   constructor() {
     this.ctx = null;
+    this.chargeOsc = null;
+    this.chargeGain = null;
   }
 
   ensureCtx() {
@@ -44,39 +46,122 @@ class QuantumSoundEngine {
     osc.stop(t0 + duration + 0.02);
   }
 
+  playNoiseBurst(duration = 0.18, peak = 0.11, centerHz = 700) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = centerHz;
+    filter.Q.value = 1.1;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(peak, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+  }
+
+  startFuseCharge() {
+    this.stopFuseCharge();
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.78);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.12);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    this.chargeOsc = osc;
+    this.chargeGain = gain;
+  }
+
+  stopFuseCharge() {
+    if (this.chargeOsc && this.chargeGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        this.chargeGain.gain.cancelScheduledValues(now);
+        this.chargeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        this.chargeOsc.stop(now + 0.06);
+      } catch {
+        // Ignore already stopped
+      }
+    }
+    this.chargeOsc = null;
+    this.chargeGain = null;
+  }
+
   playTap() {
     this.playTone(500, { duration: 0.07, peak: 0.06, endFreq: 600 });
   }
 
+  playEject() {
+    this.playTone(360, { type: 'triangle', duration: 0.09, peak: 0.07, endFreq: 220 });
+    this.vibrate(8);
+  }
+
+  playGeigerTick() {
+    this.playTone(1180, { type: 'square', duration: 0.024, peak: 0.032, endFreq: 760 });
+  }
+
   playQuarkDrop(count) {
-    const notes = [329.63, 392.0, 523.25, 587.33, 659.25, 783.99];
-    const hz = notes[(Math.max(1, count) - 1) % notes.length];
-    this.playTone(hz, { type: 'sine', duration: 0.2, peak: 0.12, endFreq: hz * 1.06 });
-    this.playTone(hz * 1.5, { type: 'triangle', delay: 0.02, duration: 0.14, peak: 0.05 });
-    this.vibrate(12);
+    const scale = [329.63, 369.99, 440.0, 493.88, 554.37, 659.25, 739.99, 880.0];
+    const hz = scale[(Math.max(1, count) - 1) % scale.length];
+    this.playTone(hz, { type: 'sine', duration: 0.2, peak: 0.11, endFreq: hz * 1.05 });
+    this.playTone(hz * 1.5, { type: 'triangle', delay: 0.02, duration: 0.14, peak: 0.045 });
+    this.vibrate(10);
   }
 
   playGluonBind() {
+    this.playNoiseBurst(0.14, 0.08, 900);
     this.playTone(261.63, { type: 'triangle', duration: 0.3, peak: 0.12, endFreq: 392.0 });
     this.playTone(523.25, { type: 'sine', delay: 0.06, duration: 0.34, peak: 0.11 });
     this.playTone(783.99, { type: 'sine', delay: 0.12, duration: 0.44, peak: 0.11 });
-    this.vibrate([16, 28, 20]);
+    this.vibrate([16, 26, 20]);
   }
 
   playElectronBloom(shellCount) {
-    const scale = [440, 493.88, 587.33, 659.25, 783.99, 880];
-    const base = scale[(Math.max(1, shellCount) - 1) % scale.length];
-    this.playTone(base, { type: 'sine', duration: 0.32, peak: 0.1 });
-    this.playTone(base * 1.5, { type: 'sine', delay: 0.06, duration: 0.34, peak: 0.07 });
-    this.vibrate(14);
+    // Rising Balatro-style pitch climb across 2-8-8 shells!
+    const semitones = Math.min(18, Math.max(0, shellCount - 1));
+    const base = 392.0 * Math.pow(2, semitones / 12);
+    this.playTone(base, { type: 'sine', duration: 0.28, peak: 0.095 });
+    this.playTone(base * 1.5, { type: 'sine', delay: 0.05, duration: 0.3, peak: 0.06 });
+    this.vibrate(12);
   }
 
-  playTunnelFuse() {
-    this.playTone(196.0, { type: 'triangle', duration: 0.3, peak: 0.14, endFreq: 392.0 });
-    this.playTone(392.0, { type: 'sine', delay: 0.1, duration: 0.36, peak: 0.11 });
-    this.playTone(523.25, { type: 'sine', delay: 0.18, duration: 0.4, peak: 0.11 });
-    this.playTone(783.99, { type: 'sine', delay: 0.26, duration: 0.5, peak: 0.1 });
-    this.vibrate([20, 32, 26]);
+  playShellSealed(shellNumber) {
+    const chords = {
+      1: [523.25, 659.25, 783.99],
+      2: [587.33, 739.99, 880.0, 1174.66],
+      3: [659.25, 830.61, 987.77, 1318.51],
+    };
+    const notes = chords[shellNumber] || chords[1];
+    notes.forEach((hz, idx) => {
+      this.playTone(hz, { type: 'sine', delay: idx * 0.045, duration: 0.45, peak: 0.09 });
+    });
+    this.vibrate([14, 20, 22]);
+  }
+
+  playTunnelFuse(isPerfect = false) {
+    this.stopFuseCharge();
+    this.playNoiseBurst(0.22, isPerfect ? 0.14 : 0.1, isPerfect ? 620 : 480);
+    this.playTone(196.0, { type: 'triangle', duration: 0.28, peak: 0.14, endFreq: 392.0 });
+    this.playTone(392.0, { type: 'sine', delay: 0.08, duration: 0.34, peak: 0.11 });
+    this.playTone(523.25, { type: 'sine', delay: 0.15, duration: 0.4, peak: 0.11 });
+    this.playTone(isPerfect ? 1046.5 : 783.99, { type: 'sine', delay: 0.22, duration: 0.5, peak: 0.11 });
+    this.vibrate(isPerfect ? [24, 26, 36] : [18, 28, 24]);
   }
 
   playDiscovery() {

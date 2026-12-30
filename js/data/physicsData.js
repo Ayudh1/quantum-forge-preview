@@ -53,7 +53,49 @@ export const PARTICLES = {
     name: 'Helium Core',
     chargeThirds: 6,
     chargeLabel: '+2p +2n',
-    category: 'nucleon',
+    protons: 2,
+    neutrons: 2,
+    category: 'brick',
+  },
+  carbonBlock: {
+    kind: 'carbonBlock',
+    symbol: '¹²C',
+    name: 'Carbon Core',
+    chargeThirds: 18,
+    chargeLabel: '+6p +6n',
+    protons: 6,
+    neutrons: 6,
+    category: 'brick',
+  },
+  oxygenBlock: {
+    kind: 'oxygenBlock',
+    symbol: '¹⁶O',
+    name: 'Oxygen Core',
+    chargeThirds: 24,
+    chargeLabel: '+8p +8n',
+    protons: 8,
+    neutrons: 8,
+    category: 'brick',
+  },
+  siliconBlock: {
+    kind: 'siliconBlock',
+    symbol: '²⁸Si',
+    name: 'Silicon Core',
+    chargeThirds: 42,
+    chargeLabel: '+14p +14n',
+    protons: 14,
+    neutrons: 14,
+    category: 'brick',
+  },
+  ironBlock: {
+    kind: 'ironBlock',
+    symbol: '⁵⁶Fe',
+    name: 'Iron Core',
+    chargeThirds: 78,
+    chargeLabel: '+26p +30n',
+    protons: 26,
+    neutrons: 30,
+    category: 'brick',
   },
 };
 
@@ -77,54 +119,128 @@ export const DISCOVERY_STYLES = {
   carbon14: { bg: 'linear-gradient(155deg, #b8f2e6, #5e60ce)', spark: '#80ed99' },
 };
 
-// Complete 118-element Periodic Table (Z = 1..118) for unlimited Pokédex crafting!
+// Complete 118-element Periodic Table (Z = 1..118) with unique everyday facts & curiosity riddles!
+// Format: Symbol|Name|TypicalNeutrons|Riddle|FunFact
 const RAW_PERIODIC_TABLE = [
-  'H|Hydrogen|0', 'He|Helium|2', 'Li|Lithium|4', 'Be|Beryllium|5', 'B|Boron|6', 'C|Carbon|6',
-  'N|Nitrogen|7', 'O|Oxygen|8', 'F|Fluorine|10', 'Ne|Neon|10', 'Na|Sodium|12', 'Mg|Magnesium|12',
-  'Al|Aluminum|14', 'Si|Silicon|14', 'P|Phosphorus|16', 'S|Sulfur|16', 'Cl|Chlorine|18', 'Ar|Argon|22',
-  'K|Potassium|20', 'Ca|Calcium|20', 'Sc|Scandium|24', 'Ti|Titanium|26', 'V|Vanadium|28', 'Cr|Chromium|28',
-  'Mn|Manganese|30', 'Fe|Iron|30', 'Co|Cobalt|32', 'Ni|Nickel|31', 'Cu|Copper|35', 'Zn|Zinc|35',
-  'Ga|Gallium|39', 'Ge|Germanium|41', 'As|Arsenic|42', 'Se|Selenium|45', 'Br|Bromine|45', 'Kr|Krypton|48',
-  'Rb|Rubidium|48', 'Sr|Strontium|50', 'Y|Yttrium|50', 'Zr|Zirconium|51', 'Nb|Niobium|52', 'Mo|Molybdenum|54',
-  'Tc|Technetium|55', 'Ru|Ruthenium|57', 'Rh|Rhodium|58', 'Pd|Palladium|60', 'Ag|Silver|61', 'Cd|Cadmium|64',
-  'In|Indium|66', 'Sn|Tin|69', 'Sb|Antimony|71', 'Te|Tellurium|76', 'I|Iodine|74', 'Xe|Xenon|77',
-  'Cs|Cesium|78', 'Ba|Barium|81', 'La|Lanthanum|82', 'Ce|Cerium|82', 'Pr|Praseodymium|82', 'Nd|Neodymium|84',
-  'Pm|Promethium|84', 'Sm|Samarium|88', 'Eu|Europium|89', 'Gd|Gadolinium|93', 'Tb|Terbium|94', 'Dy|Dysprosium|97',
-  'Ho|Holmium|98', 'Er|Erbium|99', 'Tm|Thulium|100', 'Yb|Ytterbium|103', 'Lu|Lutetium|104', 'Hf|Hafnium|106',
-  'Ta|Tantalum|108', 'W|Tungsten|110', 'Re|Rhenium|111', 'Os|Osmium|114', 'Ir|Iridium|115', 'Pt|Platinum|117',
-  'Au|Gold|118', 'Hg|Mercury|121', 'Tl|Thallium|123', 'Pb|Lead|125', 'Bi|Bismuth|126', 'Po|Polonium|125',
-  'At|Astatine|125', 'Rn|Radon|136', 'Fr|Francium|136', 'Ra|Radium|138', 'Ac|Actinium|138', 'Th|Thorium|142',
-  'Pa|Protactinium|140', 'U|Uranium|146', 'Np|Neptunium|144', 'Pu|Plutonium|150', 'Am|Americium|148', 'Cm|Curium|151',
-  'Bk|Berkelium|150', 'Cf|Californium|153', 'Es|Einsteinium|153', 'Fm|Fermium|157', 'Md|Mendelevium|157', 'No|Nobelium|157',
-  'Lr|Lawrencium|159', 'Rf|Rutherfordium|163', 'Db|Dubnium|163', 'Sg|Seaborgium|165', 'Bh|Bohrium|163', 'Hs|Hassium|169',
-  'Mt|Meitnerium|169', 'Ds|Darmstadtium|171', 'Rg|Roentgenium|171', 'Cn|Copernicium|173', 'Nh|Nihonium|173', 'Fl|Flerovium|175',
-  'Mc|Moscovium|175', 'Lv|Livermorium|177', 'Ts|Tennessine|177', 'Og|Oganesson|176',
+  'H|Hydrogen|0|The lightest atom in space, powering stars and half of every water drop.|Makes up 75% of all normal matter in the universe and fuels every shining star.',
+  'He|Helium|2|Makes party balloons float and voices squeak with a full 2-electron inner cloud.|Stars fuse Hydrogen into Helium; its full 2-electron inner cloud makes it super calm.',
+  'Li|Lithium|4|The lightest metal on Earth, hiding inside almost every phone and EV battery.|Opens the 2nd electron cloud (2, 1) and stores huge energy in rechargeable batteries.',
+  'Be|Beryllium|5|Feather-light, ultra-stiff space metal that forms emeralds and telescope mirrors.|NASA built the James Webb Space Telescope\'s golden mirrors out of ultra-stiff Beryllium.',
+  'B|Boron|6|Turns fireworks bright green and makes bulletproof glass and heat-proof kitchenware.|Harder than steel in crystal form, Boron strengthens lab glass and racing bike frames.',
+  'C|Carbon|6|The building block of all life on Earth, forming both soft pencils and sparkling diamonds.|Its 4 outer electrons snap into endless chains to build DNA, trees, diamonds, and you!',
+  'N|Nitrogen|7|Invisible gas that makes up 78% of the air filling your lungs right now.|Holds 5 electrons in its 2nd cloud and forms lightning-forged plant nutrients.',
+  'O|Oxygen|8|Makes up 21% of Earth\'s air and teams up with Hydrogen to create water.|With 6 electrons in its 2nd cloud, Oxygen loves grabbing 2 more to spark fire and life.',
+  'F|Fluorine|10|The hungriest electron-grabber of all, protecting your tooth enamel every morning.|Just 1 electron shy of a full 2nd cloud (2, 7), Fluorine makes non-stick coatings and toothpaste.',
+  'Ne|Neon|10|Seals the entire 2nd cloud (2, 8) and lights up glowing red-orange city signs.|Completely calm on its own, Neon shines electric orange-red when zapped by electricity.',
+  'Na|Sodium|12|Soft silvery metal that fizzes wildly in water and seasons your fries as table salt.|Opens the brand-new 3rd electron cloud (2, 8, 1) and pairs with Chlorine to make salt.',
+  'Mg|Magnesium|12|Burns in dazzling white sparklers and sits right inside every green plant leaf.|Magnesium sits at the very heart of chlorophyll so plants can drink sunlight.',
+  'Al|Aluminum|14|Feather-light silver metal wrapping airplanes, soda cans, and kitchen foil.|The most abundant metal in Earth\'s crust, once considered more precious than gold!',
+  'Si|Silicon|14|Found in beach sand and carved into the microchips running every smartphone.|Shares 4 outer electrons in its 3rd cloud (2, 8, 4), making it the brain of modern computers.',
+  'P|Phosphorus|16|Glows softly in the dark, lights match tips, and holds your DNA backbone together.|Every burst of energy inside your muscles runs on Phosphorus-powered ATP molecules.',
+  'S|Sulfur|16|Bright yellow volcano crystal behind the famous smell of hot springs and rotten eggs.|Volcanoes vent pure yellow Sulfur crystals that also help curl hair and toughen rubber tires.',
+  'Cl|Chlorine|18|Just 1 electron shy of sealing the 3rd cloud (2, 8, 7) and keeps swimming pools clean.|Pairs eagerly with Sodium to create harmless, tasty table salt from two wild elements.',
+  'Ar|Argon|22|Seals the complete 2 · 8 · 8 cloud system and makes up nearly 1% of Earth\'s air.|Named from the Greek word for "lazy," Argon protects light bulb filaments and glows violet in plasma.',
+  'K|Potassium|20|Famous banana mineral that fires tiny electrical sparks down your nerves.|Keeps your heartbeat steady and lets nerve cells send instant electrical messages.',
+  'Ca|Calcium|20|Builds strong skeletons, seashells, pearl oysters, and white chalk cliffs.|Over 99% of your body\'s Calcium locks into your bones and teeth for strength.',
+  'Sc|Scandium|24|Rare lightweight metal blended into aerospace frames and pro baseball bats.|Just a pinch of Scandium makes aluminum welds super tough for fighter jets and bikes.',
+  'Ti|Titanium|26|Strong as steel at half the weight, used in spacecraft hulls and bright white paint.|Titanium resists ocean rust so well that surgeons safely use it for joint implants.',
+  'V|Vanadium|28|Named after a Norse goddess of beauty for its rainbow colors in water; strengthens wrenches.|Makes spring steel nearly unbreakable in car axles and giant grid batteries.',
+  'Cr|Chromium|28|Gives shiny chrome bumpers their mirror gleam and turns rubies deep red.|Its name means "color" because Chromium paints rubies red and emeralds rich green.',
+  'Mn|Manganese|30|Essential steel toughener used in railway tracks, safes, and everyday AA batteries.|Without Manganese, modern steel would crack and shatter when rolled into beams.',
+  'Fe|Iron|30|Forms Earth\'s giant magnetic core and turns your oxygen-carrying blood red.|The heaviest core regular stars can fuse; once a star fills with Iron, it explodes as a supernova!',
+  'Co|Cobalt|32|Creates deep royal-blue stained glass and powers long-range electric car batteries.|Medieval miners named it after mischievous "kobold" goblins before realizing its brilliant blue pigment.',
+  'Ni|Nickel|31|Magnetic silver metal hiding inside coins, guitar strings, and fallen iron meteorites.|Nickel teams up with Iron at the center of Earth to generate our protective magnetic shield.',
+  'Cu|Copper|35|Reddish electric-highway metal running through home wiring and the green Statue of Liberty.|Copper was humanity\'s first worked metal and turns turquoise-green when weathered by rain.',
+  'Zn|Zinc|35|Coats steel bridges to stop rust, powers sunscreens, and blends with Copper into brass.|Your immune system relies on tiny amounts of Zinc to heal scrapes and fight colds.',
+  'Ga|Gallium|39|A shiny solid metal that literally melts into a silver puddle right in your warm hand.|Melts at just 30°C and powers fast-charging electronics and bright blue LEDs.',
+  'Ge|Germanium|41|Crystal cousin of Silicon that built the world\'s very first working transistor.|Infrared night-vision lenses use transparent Germanium crystals to see heat in the dark.',
+  'As|Arsenic|42|Famous mystery-novel poison that also helps high-speed laser chips shine.|Tiny ultra-pure doses of Gallium Arsenide power solar cells on Mars rovers.',
+  'Se|Selenium|45|Named after the Moon; conducts electricity better when bright light shines on it.|Early photocopiers and light meters worked thanks to Selenium\'s light-sensing magic.',
+  'Br|Bromine|45|One of only two elements that sits as a moody reddish-brown liquid at room temperature.|Named after its sharp smell, Bromine is harvested from salty ocean brines and ancient seas.',
+  'Kr|Krypton|48|Not just Superman\'s home planet! A real noble gas glowing brilliant white in camera flashes.|Scientists once defined the exact length of a meter using crisp orange light from Krypton-86.',
+  'Rb|Rubidium|48|Deep-red firework sparkler used inside ultra-precise atomic clocks and GPS.|Rubidium atoms tick so steadily they help satellites pinpoint your phone\'s exact location.',
+  'Sr|Strontium|50|Paints Fourth of July fireworks blazing crimson red and powers glow-in-the-dark stickers.|Strontium aluminate crystals soak up daylight and glow bright green all night long.',
+  'Y|Yttrium|50|Named after one tiny Swedish village; creates deep red LED phosphors and lab lasers.|Helps power high-temperature superconducting magnets that can levitate trains.',
+  'Zr|Zirconium|51|Sparkles like affordable diamonds (cubic zirconia) and shields blazing jet engines.|Zircon crystals are Earth\'s oldest known minerals, surviving over 4.3 billion years!',
+  'Nb|Niobium|52|Superconducting metal coiled inside hospital MRI magnets and CERN\'s particle collider.|When chilled near absolute zero, Niobium wires carry giant electric currents with zero resistance.',
+  'Mo|Molybdenum|54|Ultra-high-melting metal toughening deep-sea drills and rocket nozzles.|Also sits inside tiny plant enzymes that pull Nitrogen straight out of thin air.',
+  'Tc|Technetium|55|The very first man-made element ever forged, used safely inside hospital heart scans.|Every single isotope is radioactive, yet short-lived Technetium helps doctors image millions of patients.',
+  'Ru|Ruthenium|57|Ultra-hard platinum cousin coating fountain-pen nibs and super-dense hard drives.|Tiny atom-thin layers of Ruthenium multiply how much data fits on spinning disks.',
+  'Rh|Rhodium|58|One of the rarest, most mirror-bright metals on Earth, cleaning car exhaust silently.|More reflective than silver and harder than gold, Rhodium resists nearly every acid.',
+  'Pd|Palladium|60|Spongy precious metal that can soak up 900 times its own volume of Hydrogen gas!|Purifies Hydrogen fuel and turns harmful car exhaust into water vapor and nitrogen.',
+  'Ag|Silver|61|The absolute champion conductor of electricity and heat, shining in mirrors and coins.|Silver reflects over 95% of visible light and naturally fights bacteria on medical dressings.',
+  'Cd|Cadmium|64|Creates vibrant painter\'s yellows and reds and tiny color-shifting quantum dots.|Quantum-dot TVs originally used nano-sized Cadmium crystals to shine ultra-pure colors.',
+  'In|Indium|66|So soft you can chew it like gum, and makes every smartphone touchscreen sense your finger!|A transparent invisible layer of Indium Tin Oxide conducts electricity across phone glass.',
+  'Sn|Tin|69|Ancient metal that mixed with Copper to launch the Bronze Age and "cries" when bent!|Bending a pure Tin bar creates an eerie crackling sound as its inner crystals snap.',
+  'Sb|Antimony|71|Ancient Egyptian eyeliner mineral now used to keep fabrics and electronics flame-proof.|One of the rare metals that expands slightly as it freezes from liquid into solid.',
+  'Te|Tellurium|76|Named after Earth itself, turning sunlight into power inside ultra-thin solar panels.|Rarer on Earth than gold, yet surprisingly common out in cosmic stardust.',
+  'I|Iodine|74|Violet seaweed crystal added to table salt so your thyroid gland keeps energy humming.|When warmed, dark Iodine crystals skip liquid completely and burst into rich purple vapor.',
+  'Xe|Xenon|77|Heavy noble gas that powers bright blue-white car headlights and real NASA ion thrusters!|Deep-space probes like Dawn shot glowing blue Xenon ions to cruise between asteroids.',
+  'Cs|Cesium|78|Golden liquid-warm metal whose atomic wobble officially defines the exact length of 1 second.|One second is officially 9,192,631,770 microwave ticks of a Cesium-133 atom!',
+  'Ba|Barium|81|Lights up dazzling emerald-green fireworks and helps doctors see X-ray shadows clearly.|Barium blocks X-rays so well that harmless chalky milkshakes illuminate internal X-rays.',
+  'La|Lanthanum|82|Bends light sharply inside high-end camera lenses and hybrid car batteries.|Launches the famous Lanthanide row of rare-earth elements hiding in modern tech.',
+  'Ce|Cerium|82|Throws hot sparks when scraped inside pocket flint lighters and polishes glass mirrors.|The most abundant of the rare-earth metals, named after the dwarf planet Ceres.',
+  'Pr|Praseodymium|82|Tints glassblower safety goggles yellow-green to block blinding welding glare.|Teams up with Neodymium to craft super-strong aircraft engine magnets.',
+  'Nd|Neodymium|84|Creates the strongest permanent magnets on Earth, hiding inside earbuds and wind turbines!|A tiny pebble-sized Neodymium magnet can lift a heavy steel wrench with ease.',
+  'Pm|Promethium|84|Radioactive rare-earth element named after Prometheus, lighting tiny space batteries.|So unstable that less than a kilogram of natural Promethium exists in Earth\'s entire crust.',
+  'Sm|Samarium|88|Builds high-heat super-magnets inside precision headphones and stealth electric motors.|Unlike Neodymium, Samarium magnets keep their pull even at scorching oven temperatures.',
+  'Eu|Europium|89|Glows vivid red and blue under UV light to stop counterfeiting on Euro banknotes.|Phosphor dust made with Europium lit up generations of color TVs and bright LEDs.',
+  'Gd|Gadolinium|93|Magnetic rare metal that sharpens hospital MRI brain scans and cools magnetic fridges.|Loses its magnetism right near room temperature, making it a neat physics lab star.',
+  'Tb|Terbium|94|Shines brilliant green under UV light and makes speakers vibrate flat surfaces into sound.|Terbium alloys actually change shape slightly whenever a magnetic field switches on.',
+  'Dy|Dysprosium|97|Name means "hard to get"; keeps EV motor magnets super strong when engines run hot.|Without a dash of Dysprosium, high-speed electric car magnets would lose their strength.',
+  'Ho|Holmium|98|Holds the strongest magnetic pull of any natural element on the entire Periodic Table.|Concentrates magnetic fields inside precision medical lasers and lab magnets.',
+  'Er|Erbium|99|Tints rosy-pink sunglasses and boosts internet light signals across undersea fiber cables!|Every trans-ocean web message gets re-amplified by glowing Erbium-doped glass fibers.',
+  'Tm|Thulium|100|The rarest non-radioactive rare-earth metal, powering compact portable X-ray gadgets.|Named after mythical northern "Thule," Thulium shines cool blue under UV light.',
+  'Yb|Ytterbium|103|Powers next-gen optical lattice clocks accurate to 1 second in the age of the universe!|Named after the same tiny Swedish village (Ytterby) as Yttrium, Terbium, and Erbium.',
+  'Lu|Lutetium|104|Dense, rare finisher of the Lanthanides used inside high-resolution PET medical scanners.|Named after Lutetia, the ancient Roman name for Paris.',
+  'Hf|Hafnium|106|Microscopic gate insulator inside modern computer CPUs and glowing plasma cutters.|Hafnium oxide layers just a few atoms thick keep billions of phone transistors from leaking.',
+  'Ta|Tantalum|108|Acid-proof dark blue-grey metal storing charge in tiny smartphone capacitors.|So gentle inside the human body that surgeons craft skull plates and stents from it.',
+  'W|Tungsten|110|Holds the highest melting point of any pure metal, glowing white-hot inside light bulbs!|Its symbol W comes from "Wolfram"; it stays solid past 3,400°C, hotter than lava!',
+  'Re|Rhenium|111|One of Earth\'s rarest metals, keeping supersonic jet turbine blades from melting.|Single-crystal Rhenium superalloys survive screaming-hot jet exhaust hour after hour.',
+  'Os|Osmium|114|The densest natural element on Earth: a single marble-sized ball feels shockingly heavy!|Named for its sharp odor, Osmium is twice as dense as lead and shines bluish-silver.',
+  'Ir|Iridium|115|Ultra-rare asteroid metal found worldwide in the exact rock layer that ended the dinosaurs!|A thin Iridium stripe in 66-million-year-old clay proved a giant asteroid struck Earth.',
+  'Pt|Platinum|117|Precious silvery metal prized in jewelry, clean fuel cells, and life-saving medicine.|So dense and unreactive that all the Platinum ever mined would fit inside one living room.',
+  'Au|Gold|118|Forged in colliding neutron stars! Never rusts and stretches into invisible micro-wires.|A single gram of Gold can be hammered into a glowing transparent sheet 1 meter wide.',
+  'Hg|Mercury|121|Famous "quicksilver" metal that flows as a shiny mirror liquid right at room temperature!|Relativistic fast-moving electrons make Mercury\'s atoms cling loosely so it melts at -39°C.',
+  'Tl|Thallium|123|Named after its bright green light spectrum, once used in special infrared camera optics.|Its name comes from Greek "thallos" (green shoot) for its vivid emerald emission line.',
+  'Pb|Lead|125|Heavy, soft blue-grey metal that blocks X-rays and powered ancient Roman plumbing.|Its Latin name "Plumbum" gave us both the symbol Pb and the English word "plumber."',
+  'Bi|Bismuth|126|Grows jaw-dropping iridescent rainbow staircase crystals and calms upset stomachs!|Almost completely non-toxic for a heavy metal, Bismuth is the active ingredient in pink stomach medicine.',
+  'Po|Polonium|125|Fiercely radioactive metal discovered by Marie Curie and named after her homeland, Poland.|Just a tiny speck generates so much heat it warmed lunar rover electronics on the cold Moon.',
+  'At|Astatine|125|The rarest naturally occurring element on Earth: less than a teaspoon exists on the whole planet!|Decays so fast that any visible chunk would instantly vaporize from its own radiation heat.',
+  'Rn|Radon|136|Heavy, invisible radioactive noble gas that seeps quietly up from underground granite rocks.|The densest gas in the noble family, formed naturally as underground Uranium slowly decays.',
+  'Fr|Francium|136|Ultra-unstable heavy cousin of Sodium that lives for only 22 minutes before decaying.|Scientists can only trap a few thousand Francium atoms at a time inside laser cages.',
+  'Ra|Radium|138|Marie Curie\'s famous glowing element that once painted vintage watch hands bright green.|Its eerie blue glow in the dark first revealed how much energy hides inside atomic nuclei.',
+  'Ac|Actinium|138|Glows eerie pale blue in the dark from intense energy ionizing the air around it.|Launches the radioactive Actinide row and is being tested for precision cancer therapies.',
+  'Th|Thorium|142|Named after Thor, the god of thunder; abundant nuclear fuel shining bright in vintage lanterns.|Three times more common in Earth\'s crust than Uranium, with huge clean-energy research interest.',
+  'Pa|Protactinium|140|Scarce, silvery radioactive stepping-stone sitting between Thorium and Uranium.|So rare and fleeting that scientists only isolate milligrams at a time for physics studies.',
+  'U|Uranium|146|Heavy atomic powerhouse packing 92 Protons; splits to release massive nuclear energy.|Named after planet Uranus; a single golf-ball-sized pellet holds as much energy as a trainload of coal!',
+  'Np|Neptunium|144|The very first element ever forged beyond Uranium, named after deep-blue planet Neptune.|Created by bombarding Uranium with neutrons in 1940, opening the transuranium frontier.',
+  'Pu|Plutonium|150|Warm-to-the-touch radioactive powerhouse that kept Voyager 1 running past our Solar System!|NASA\'s Mars Curiosity & Perseverance rovers run day and night on warm Plutonium-238 batteries.',
+  'Am|Americium|148|Wait, you probably own this! A microscopic speck sits inside almost every home smoke detector.|Tiny alpha particles from Americium-241 sense invisible smoke molecules and sound the alarm.',
+  'Cm|Curium|151|Honors Marie and Pierre Curie; Mars rovers bounced its alpha rays off rocks to read their chemistry!|Glows soft red in the dark from its own intense radioactive energy.',
+  'Bk|Berkelium|150|Forged in Berkeley, California; scientists used it as a target to create Tennessine (#117)!|Only about one gram has ever been produced worldwide since its discovery in 1949.',
+  'Cf|Californium|153|Emits millions of neutrons per second, starting nuclear reactors and scanning gold mines.|One of the most expensive substances ever made, costing millions of dollars per gram.',
+  'Es|Einsteinium|153|Named after Albert Einstein after first being spotted in 1952 thermonuclear test debris.|Glows bright blue in pure lab samples and lasts just weeks before decaying.',
+  'Fm|Fermium|157|Honors nuclear pioneer Enrico Fermi; the heaviest element ever created by neutron capture.|Every atom of Fermium has to be forged inside high-flux reactors or particle smashers.',
+  'Md|Mendelevium|157|Honors Dmitri Mendeleev, the visionary who invented the Periodic Table itself!|Discovered atom-by-atom in 1955 when physicists spotted just 17 atoms.',
+  'No|Nobelium|157|Named after Alfred Nobel; forged by smashing Carbon nuclei straight into Curium targets.|Lives for under an hour, studied one single atom at a time inside particle labs.',
+  'Lr|Lawrencium|159|Named after Ernest Lawrence, inventor of the cyclotron particle accelerator.|Closes out the Actinide row with 103 Protons squeezed into its super-heavy core.',
+  'Rf|Rutherfordium|163|Honors Ernest Rutherford, the physicist who discovered that atoms have a tiny dense core!|The first "superheavy" element past #103, existing for only seconds in particle colliders.',
+  'Db|Dubnium|163|Named after the Russian nuclear research town of Dubna where superheavy atoms are forged.|Created by crashing Neon or Oxygen beams into heavy Actinide targets at near light speed.',
+  'Sg|Seaborgium|165|Named after Glenn Seaborg, the first living person to have an element named in his honor!|Even though it lasts only seconds, chemists proved it behaves just like Tungsten.',
+  'Bh|Bohrium|163|Honors Niels Bohr, who first explained why electrons jump between quantized energy steps.|Only a handful of Bohrium atoms have ever existed on planet Earth.',
+  'Hs|Hassium|169|Named after the German state of Hesse where physicists forged it at the GSI collider.|Chemists actually measured a single Hassium molecule reacting with Oxygen before it vanished!',
+  'Mt|Meitnerium|169|Honors Lise Meitner, the brilliant physicist who unlocked the mystery of nuclear fission.|Created by firing Iron-58 atoms straight into Bismuth-209 targets.',
+  'Ds|Darmstadtium|171|Forged in Darmstadt, Germany; survives only milliseconds before snapping apart.|Predicted to be an ultra-dense silvery cousin of Platinum if you could ever hold a chunk.',
+  'Rg|Roentgenium|171|Honors Wilhelm Röntgen, discoverer of X-rays; predicted to gleam like superheavy silver-gold.|Forged by smashing Nickel-64 beams into Bismuth targets.',
+  'Cn|Copernicium|173|Honors Nicolaus Copernicus; relativistic electrons may make it an ultra-heavy gas or liquid!|Sits right under Mercury and behaves strangely because its inner electrons zip near light speed.',
+  'Nh|Nihonium|173|Named after "Nihon" (Japan), the very first element discovered in Asia!|Took Japanese physicists 9 years of slamming Zinc into Bismuth to catch just 3 atoms.',
+  'Fl|Flerovium|175|Sits near the fabled "Island of Stability" where superheavy cores might live much longer!|Relativistic quantum effects may make this Lead cousin behave almost like a noble gas.',
+  'Mc|Moscovium|175|Forged by smashing Calcium-48 beams into Americium; flashes into existence for milliseconds.|Named after the Moscow region home to the Joint Institute for Nuclear Research.',
+  'Lv|Livermorium|177|Honors Lawrence Livermore National Lab, forged by crashing Calcium-48 into Curium.|Decays in just a few dozen milliseconds into Flerovium and Copernicium.',
+  'Ts|Tennessine|177|Named after Tennessee\'s Oak Ridge labs; the second-heaviest element ever created!|Sits below Iodine in the Halogen column, though extreme relativity may make it metallic.',
+  'Og|Oganesson|176|The heavyweight champion (#118)! Named after Yuri Oganessian, finishing the entire 7th row!|Its 118 electrons move so fast near light speed that its cloud blurs into a strange quantum gas-solid!',
 ];
-
-const ELEMENT_FACTS = {
-  3: 'The lightest metal on Earth! Lithium opens the 2nd electron cloud (2, 1) and powers modern phone and EV batteries.',
-  4: 'Super stiff, feather-light space metal! NASA uses Beryllium mirrors inside the James Webb Space Telescope.',
-  5: 'Hard as rock! Boron strengthens bulletproof fiberglass, heat-proof lab glass, and green fireworks.',
-  7: 'Makes up 78% of the air you breathe right now! Nitrogen holds 5 electrons in its 2nd cloud (2, 5).',
-  8: 'Breath of life! Oxygen has 6 electrons in its 2nd cloud (2, 6), making it eager to grab Hydrogen and form Water!',
-  9: 'The most reactive element of all! Fluorine is just 1 electron shy of a full 2nd cloud (2, 7) and protects tooth enamel.',
-  10: 'Bright city glow! Neon completely seals its 2nd electron cloud (2, 8), making it ultra-calm until electricity lights it fiery orange-red.',
-  11: 'Opens the brand-new 3rd electron cloud (2, 8, 1)! Sodium pairs with Chlorine to create everyday table salt.',
-  12: 'Dazzling white sparkler! Magnesium sits right at the heart of plant chlorophyll so leaves can drink sunlight.',
-  13: 'Earth\'s most abundant metal! Lightweight Aluminum builds airplanes, soda cans, and shiny spacecraft hulls.',
-  14: 'The brain of every computer and smartphone! Silicon shares 4 outer electrons in its 3rd cloud (2, 8, 4), just like Carbon.',
-  15: 'Glows in the dark and builds your DNA backbone! Phosphorus stores energy inside every living cell.',
-  16: 'Bright yellow volcano crystal! Sulfur gives hot springs their famous smell and helps build proteins.',
-  17: 'Just 1 electron shy of sealing the 3rd cloud (2, 8, 7)! Chlorine keeps swimming pools clean and teams with Sodium to make salt.',
-  18: 'Seals the entire 2 · 8 · 8 cloud system! Argon makes up nearly 1% of Earth\'s air and glows cool electric violet in plasma lamps.',
-  19: 'Banana power! Potassium sends tiny electrical signals down your nerves so your muscles can move.',
-  20: 'Bone and seashell builder! Calcium keeps skeletons strong and forms white chalk cliffs.',
-  26: 'Heart of our planet and your blood! Iron carries oxygen in red blood cells and is the heaviest core forged inside regular stars.',
-  29: 'Electric highway! Copper carries power through homes, phones, and green statues like the Statue of Liberty.',
-  47: 'The best reflector and electrical conductor of any metal! Silver shines in mirrors and solar panels.',
-  79: 'Forged in colliding neutron stars! Gold never rusts and is so soft a single gram can stretch into a 2-kilometer wire.',
-  92: 'Heavy atomic powerhouse! Uranium packs 92 Protons into a huge nucleus that powers nuclear reactors.',
-};
 
 const BONUS_GRADIENTS = [
   { bg: 'linear-gradient(155deg, #ff9ebb, #ff4d79)', spark: '#ff7aa2' },
@@ -136,7 +252,7 @@ const BONUS_GRADIENTS = [
 ];
 
 export const PERIODIC_ELEMENTS = RAW_PERIODIC_TABLE.map((row, idx) => {
-  const [symbol, name, typNStr] = row.split('|');
+  const [symbol, name, typNStr, riddle, fact] = row.split('|');
   const z = idx + 1;
   const typicalNeutrons = Number(typNStr);
   const style = BONUS_GRADIENTS[idx % BONUS_GRADIENTS.length];
@@ -146,17 +262,115 @@ export const PERIODIC_ELEMENTS = RAW_PERIODIC_TABLE.map((row, idx) => {
     symbol,
     name,
     typicalNeutrons,
+    riddle,
+    fact,
     bg: style.bg,
     spark: style.spark,
-    fact:
-      ELEMENT_FACTS[z] ||
-      `Element #${z} (${name}) has ${z} Protons in its core and ${z} Electrons filling its quantum cloud shells!`,
   };
 });
 
 export function getElementByProtons(z) {
   if (z < 1 || z > PERIODIC_ELEMENTS.length) return null;
   return PERIODIC_ELEMENTS[z - 1];
+}
+
+// 6 Bite-Sized Endowed Pokédex Sets with Functional Unlocks!
+export const POKEDEX_SETS = [
+  {
+    id: 'set-stardust',
+    title: 'Stardust Basics',
+    zList: [1, 2, 3, 4],
+    rewardBrick: 'heliumBlock',
+    rewardLabel: 'Unlocks ⁴He Helium Core Brick (+2p +2n) everywhere!',
+  },
+  {
+    id: 'set-life',
+    title: 'Breath of Life (CHNOPS)',
+    zList: [1, 6, 7, 8, 15, 16],
+    rewardBrick: 'carbonBlock',
+    rewardLabel: 'Unlocks ¹²C Carbon Core Brick (+6p +6n) in Sandbox!',
+  },
+  {
+    id: 'set-neon',
+    title: 'Neon Glows (Noble Gases)',
+    zList: [2, 10, 18, 36],
+    rewardBrick: 'oxygenBlock',
+    rewardLabel: 'Unlocks ¹⁶O Oxygen Core Brick (+8p +8n) in Sandbox!',
+  },
+  {
+    id: 'set-tech',
+    title: 'Earth & Tech Builders',
+    zList: [5, 11, 12, 13, 14],
+    rewardBrick: 'siliconBlock',
+    rewardLabel: 'Unlocks ²⁸Si Silicon Core Brick (+14p +14n) in Sandbox!',
+  },
+  {
+    id: 'set-metals',
+    title: 'Star & Precious Metals',
+    zList: [26, 29, 47, 79],
+    rewardBrick: 'ironBlock',
+    rewardLabel: 'Unlocks ⁵⁶Fe Iron Core Brick (+26p +30n) in Sandbox!',
+  },
+  {
+    id: 'set-giants',
+    title: 'Halogens & Cosmic Giants',
+    zList: [9, 17, 20, 92],
+    rewardBrick: null,
+    rewardLabel: 'Earns the Cosmic Alchemist Crown badge!',
+  },
+];
+
+// Curated pool of fun, recognizable elements for deterministic Daily Mystery Forge!
+const DAILY_ELEMENT_POOL = [
+  3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 26, 29, 36, 47, 79,
+];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function getUtcDateKey(offsetDays = 0) {
+  const now = new Date();
+  const utc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offsetDays));
+  const y = utc.getUTCFullYear();
+  const m = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(utc.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getDailyPuzzleForDate(dateKey = getUtcDateKey(0)) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const epochDay = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const launchDay = Math.floor(Date.UTC(2026, 11, 1) / 86400000); // Dec 1, 2026
+  const puzzleNumber = Math.max(1, epochDay - launchDay + 1);
+  const rng = mulberry32(epochDay * 2654435761);
+  const z = DAILY_ELEMENT_POOL[Math.floor(rng() * DAILY_ELEMENT_POOL.length)];
+  const el = getElementByProtons(z);
+  const shells = getShellDistribution(z);
+  const shellCount = shells.s4 > 0 ? 4 : shells.s3 > 0 ? 3 : shells.s2 > 0 ? 2 : 1;
+  return {
+    dateKey,
+    puzzleNumber,
+    z,
+    element: el,
+    shellCount,
+    riddle: el.riddle,
+    cloudHint:
+      shellCount === 1
+        ? 'Lives in the 1st inner cloud (1 to 2 electrons)'
+        : shellCount === 2
+          ? `Fills the 2nd electron cloud (${shells.s1} · ${shells.s2})`
+          : shellCount === 3
+            ? `Reaches the 3rd electron cloud (${shells.s1} · ${shells.s2} · ${shells.s3})`
+            : 'Heavy element stretching past the 3rd cloud (19+ electrons)',
+  };
 }
 
 /**
@@ -172,13 +386,12 @@ export function getShellDistribution(electrons) {
 }
 
 /**
- * Realistic neutron glue window so players learn why heavier nuclei need Neutrons,
- * while staying forgiving enough for fun experimentation across Elements 1..118.
+ * Realistic neutron glue window so players feel nuclear stability naturally.
  */
 export function getNucleusStability(protons, neutrons) {
-  if (protons <= 0) return { ok: false, minN: 0, maxN: 0 };
-  if (protons === 1) return { ok: neutrons >= 0 && neutrons <= 2, minN: 0, maxN: 2 };
-  if (protons === 2) return { ok: neutrons >= 1 && neutrons <= 4, minN: 1, maxN: 4 };
+  if (protons <= 0) return { ok: false, minN: 0, maxN: 0, typical: 0 };
+  if (protons === 1) return { ok: neutrons >= 0 && neutrons <= 2, minN: 0, maxN: 2, typical: 0 };
+  if (protons === 2) return { ok: neutrons >= 1 && neutrons <= 4, minN: 1, maxN: 4, typical: 2 };
   const el = getElementByProtons(protons);
   const typical = el ? el.typicalNeutrons : Math.round(protons * 1.25);
   const minN = Math.max(protons - 2, Math.floor(typical * 0.72));
@@ -191,6 +404,15 @@ export function getNucleusStability(protons, neutrons) {
   };
 }
 
+export const ICONIC_ISOTOPES = {
+  '1:1': { id: 'deuterium', symbol: '²H', name: 'Deuterium (H-2)', note: 'Heavy Hydrogen in ocean water!' },
+  '1:2': { id: 'tritium', symbol: '³H', name: 'Tritium (H-3)', note: 'Glows in night-vision watches!' },
+  '2:1': { id: 'helium3', symbol: '³He', name: 'Helium-3', note: 'Rare star fuel on the Moon!' },
+  '6:8': { id: 'carbon14', symbol: '¹⁴C', name: 'Carbon-14', note: 'Nature\'s ancient artifact clock!' },
+  '8:10': { id: 'oxygen18', symbol: '¹⁸O', name: 'Oxygen-18', note: 'Ice-core thermometer for ancient climate!' },
+  '92:143': { id: 'uranium235', symbol: '²³⁵U', name: 'Uranium-235', note: 'Famous chain-reaction reactor isotope!' },
+};
+
 /**
  * Recognizes Story Elements, Special Isotopes, AND ANY Bonus Element (#3 Li through #118 Og)!
  */
@@ -198,18 +420,15 @@ export function identifyForgedAtom(protons, neutrons, electrons, isFused) {
   if (protons <= 0 || electrons !== protons) return null;
   if (protons >= 2 && !isFused) return null;
 
-  // Story Level 2 elements & signature isotopes
   if (protons === 1 && neutrons === 0) return { kind: 'core', id: 'hydrogen', symbol: '¹H', name: 'Hydrogen-1', z: 1 };
   if (protons === 1 && neutrons === 1) return { kind: 'core', id: 'deuterium', symbol: '²H', name: 'Deuterium (H-2)', z: 1 };
   if (protons === 1 && neutrons === 2) return { kind: 'core', id: 'tritium', symbol: '³H', name: 'Tritium (H-3)', z: 1 };
   if (protons === 2 && neutrons === 2) return { kind: 'core', id: 'helium', symbol: '⁴He', name: 'Helium-4', z: 2 };
   if (protons === 6 && neutrons === 6) return { kind: 'core', id: 'carbon', symbol: '¹²C', name: 'Carbon-12', z: 6 };
 
-  // Special named bonus isotopes
   if (protons === 2 && neutrons === 1) return { kind: 'secret', id: 'helium3', symbol: '³He', name: 'Helium-3', z: 2 };
   if (protons === 6 && neutrons === 8) return { kind: 'secret', id: 'carbon14', symbol: '¹⁴C', name: 'Carbon-14', z: 6 };
 
-  // Unlimited Bonus Pokédex Elements (Element #3 Lithium through #118 Oganesson, plus any extra stable isotopes!)
   const el = getElementByProtons(protons);
   if (!el) return null;
   const stab = getNucleusStability(protons, neutrons);
@@ -226,6 +445,8 @@ export function identifyForgedAtom(protons, neutrons, electrons, isFused) {
           ? `${shells.s1} · ${shells.s2}`
           : `${shells.s1}`;
 
+  const iconic = ICONIC_ISOTOPES[`${protons}:${neutrons}`] || null;
+
   return {
     kind: 'bonusElement',
     id: `el-${protons}`,
@@ -239,17 +460,40 @@ export function identifyForgedAtom(protons, neutrons, electrons, isFused) {
     electrons,
     shellsText: shellStr,
     recipe: `${protons}p⁺ + ${neutrons}n⁰ + ${electrons}e⁻ (${shellStr})`,
-    detail: el.fact,
+    detail: iconic ? `${iconic.name}: ${iconic.note} ${el.fact}` : el.fact,
+    iconicIsotope: iconic,
     bg: el.bg,
     spark: el.spark,
   };
+}
+
+export function getOwnedElementZSet(state) {
+  const owned = new Set();
+  const disc = state.discovered || [];
+  if (disc.includes('hydrogen') || disc.includes('deuterium') || disc.includes('tritium')) owned.add(1);
+  if (disc.includes('helium') || disc.includes('helium3')) owned.add(2);
+  if (disc.includes('carbon') || disc.includes('carbon14')) owned.add(6);
+  (state.bonusElements || []).forEach((b) => owned.add(b.z));
+  return owned;
+}
+
+export function getUnlockedBricks(state) {
+  const ownedZ = getOwnedElementZSet(state);
+  const bricks = [];
+  // Helium Core unlocks automatically once Helium-4 is built OR Set 1 is completed
+  if (ownedZ.has(2) || (state.discovered || []).includes('helium')) bricks.push('heliumBlock');
+  POKEDEX_SETS.forEach((set) => {
+    if (!set.rewardBrick) return;
+    const complete = set.zList.every((z) => ownedZ.has(z));
+    if (complete && !bricks.includes(set.rewardBrick)) bricks.push(set.rewardBrick);
+  });
+  return bricks;
 }
 
 export const LEVEL1_CORE_IDS = ['proton', 'neutron'];
 export const LEVEL2_CORE_IDS = ['hydrogen', 'deuterium', 'tritium', 'helium', 'carbon'];
 export const CORE_CODEX_IDS = [...LEVEL1_CORE_IDS, ...LEVEL2_CORE_IDS];
 
-// Showcase 2-8-8 Pokédex bonus slots (#3..#18 excluding #6 Carbon which is in Level 2 Core)
 export const POKEDEX_BONUS_Z_LIST = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
 export const CODEX_CATALOG = [
@@ -399,9 +643,9 @@ export const PHYSICS_TOOLTIPS = {
   core_atom: {
     kicker: 'Quick Guide · Atom Center (Nucleus)',
     title: 'Protons Pick the Element, Neutrons Add Glue',
-    body: 'Count the Protons to name the element: 1 is Hydrogen, 2 is Helium, 6 is Carbon, 8 is Oxygen, 10 is Neon, and so on! You can even build extra bonus elements for your Pokédex anytime!',
+    body: 'Count the Protons to name the element: 1 is Hydrogen, 2 is Helium, 6 is Carbon, 8 is Oxygen, 10 is Neon, and so on! Hold the Fuse button to squeeze pushing Protons together!',
     formula: '1p⁺ = H  |  2p⁺ = He  |  6p⁺ = C  |  8p⁺ = O  |  10p⁺ = Ne',
-    tip: 'Keep adding Protons and Neutrons to discover Bonus Elements like Lithium, Oxygen, Neon, or Argon!',
+    tip: 'Complete Pokédex Sets to unlock bigger Stellar Core Bricks (Carbon, Oxygen, Silicon, Iron)!',
   },
   charge_atom: {
     kicker: 'Quick Guide · 2 · 8 · 8 Electron Clouds',
@@ -420,6 +664,7 @@ export const MISSIONS = [
     particleName: 'Proton',
     goalTitle: 'Forge a Proton',
     mode: 'quark',
+    isOnboarding: true,
     targetChargeThirds: 3,
     targetDiscoveryId: 'proton',
     winBannerTitle: "You've just created a Proton!",
@@ -433,6 +678,7 @@ export const MISSIONS = [
     particleName: 'Neutron',
     goalTitle: 'Forge a Neutron',
     mode: 'quark',
+    isOnboarding: false,
     targetChargeThirds: 0,
     targetDiscoveryId: 'neutron',
     winBannerTitle: "You've just created a Neutron!",
@@ -446,6 +692,7 @@ export const MISSIONS = [
     particleName: 'Hydrogen-1',
     goalTitle: 'Forge Hydrogen-1',
     mode: 'atom',
+    isOnboarding: true,
     targetProtons: 1,
     targetNeutrons: 0,
     targetElectrons: 1,
@@ -464,6 +711,7 @@ export const MISSIONS = [
     particleName: 'Deuterium (H-2)',
     goalTitle: 'Forge Hydrogen-2',
     mode: 'atom',
+    isOnboarding: false,
     targetProtons: 1,
     targetNeutrons: 1,
     targetElectrons: 1,
@@ -482,6 +730,7 @@ export const MISSIONS = [
     particleName: 'Tritium (H-3)',
     goalTitle: 'Forge Hydrogen-3',
     mode: 'atom',
+    isOnboarding: false,
     targetProtons: 1,
     targetNeutrons: 2,
     targetElectrons: 1,
@@ -500,6 +749,7 @@ export const MISSIONS = [
     particleName: 'Helium-4',
     goalTitle: 'Forge Helium-4',
     mode: 'atom',
+    isOnboarding: false,
     targetProtons: 2,
     targetNeutrons: 2,
     targetElectrons: 2,
@@ -518,6 +768,7 @@ export const MISSIONS = [
     particleName: 'Carbon-12',
     goalTitle: 'Forge Carbon-12',
     mode: 'atom',
+    isOnboarding: false,
     targetProtons: 6,
     targetNeutrons: 6,
     targetElectrons: 6,
@@ -536,17 +787,17 @@ export const ROADMAP_LEVELS = [
     number: '03',
     title: 'Light, Neon & Lasers',
     subtitle: 'Shoot colored light packets to make Neon signs glow and charge a laser beam.',
-    tag: 'Level 3',
+    tag: 'Coming Soon',
     previewBody:
       'Electrons can only jump between exact energy steps. Fire the exact color of light to bounce an electron cloud up and watch Neon light up!',
     previewMechanic:
-      'Level 3 unlocks once you forge Carbon and fill the Level 2 Codex.',
+      'In development for Wave 3! While you wait, solve Today\'s Mystery Forge and complete Pokédex Sets to unlock Carbon, Oxygen, Silicon, and Iron Fusion Bricks.',
   },
   {
     number: '04',
     title: 'Quantum Tunneling & Stars',
     subtitle: 'Leak probability waves right through impossible energy walls to ignite star cores.',
-    tag: 'Level 4',
+    tag: 'Coming Soon',
     previewBody:
       'In the quantum world, particles act like waves that can tunnel straight through solid barriers!',
     previewMechanic:
@@ -556,7 +807,7 @@ export const ROADMAP_LEVELS = [
     number: '05',
     title: 'Double-Slit & Entanglement',
     subtitle: 'Send electron waves through two slits at once and flip entangled quantum twins.',
-    tag: 'Level 5',
+    tag: 'Coming Soon',
     previewBody:
       'Unobserved electrons ripple through both slits as interfering waves. Peek with a detector and the wave collapses into straight dots!',
     previewMechanic:

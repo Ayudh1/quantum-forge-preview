@@ -1934,3 +1934,371 @@
 .codex-grid.is-pokedex .codex-recipe {
   font-size: 9.5px;
 }
+
+/* ============================================================
+   Wave 1 & Wave 2: Hold-to-Fuse, Hint, Eject, Daily & Sets
+   ============================================================ */
+
+/* Hint Pill & Eject Mode */
+.hint-pill-btn {
+  padding: 0 9px;
+  height: 26px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 217, 61, 0.5);
+  background: rgba(255, 217, 61, 0.14);
+  color: var(--accent-gold);
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 90ms var(--ease-spring), background 140ms ease;
+}
+
+.hint-pill-btn.is-on {
+  background: linear-gradient(180deg, #ffe566, #ffb424);
+  color: var(--ink-dark);
+}
+
+.hint-pill-btn:active {
+  transform: scale(0.94);
+}
+
+.eject-toggle-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--line-medium);
+  background: rgba(45, 38, 102, 0.85);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: transform 90ms var(--ease-spring), background 140ms ease, border-color 140ms ease;
+}
+
+.eject-toggle-btn.is-ejecting {
+  border-color: #ff7594;
+  background: linear-gradient(180deg, #ff5e7e, #d9264d);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 77, 109, 0.55);
+}
+
+.particle-tile.is-eject-mode {
+  border-color: rgba(255, 117, 148, 0.65);
+  background: linear-gradient(180deg, rgba(108, 30, 62, 0.94), rgba(66, 18, 42, 0.96));
+}
+
+/* Stellar Core Brick Selector Bar (when multiple bricks unlocked!) */
+.brick-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+
+.brick-picker-row::-webkit-scrollbar {
+  display: none;
+}
+
+.brick-chip {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(255, 217, 61, 0.34);
+  background: rgba(34, 28, 84, 0.86);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brick-chip.is-active {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, #ffe566, #ffb424);
+  color: var(--ink-dark);
+}
+
+/* Extra Stellar Brick Orbs */
+.tile-orb.is-carbonBlock { background: radial-gradient(circle at 30% 25%, #e8c6ff, #9d4edd); color: #1f0538; }
+.tile-orb.is-oxygenBlock { background: radial-gradient(circle at 30% 25%, #9bf0ff, #0096c7); color: #021c2e; }
+.tile-orb.is-siliconBlock { background: radial-gradient(circle at 30% 25%, #99f6e4, #0d9488); color: #032622; }
+.tile-orb.is-ironBlock { background: radial-gradient(circle at 30% 25%, #ffb5a7, #d62828); color: #2b0606; }
+
+/* Tactile Hold-to-Fuse Button with Live Charge Fill */
+.fuse-action-btn {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.fuse-charge-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(62, 240, 165, 0.45), rgba(255, 255, 255, 0.55));
+  pointer-events: none;
+  transition: width 40ms linear;
+}
+
+.fuse-btn-label {
+  position: relative;
+  z-index: 2;
+}
+
+.fuse-action-btn.is-charging {
+  animation: none;
+  transform: scale(0.97);
+  box-shadow: 0 3px 0 #c7620a, 0 0 36px rgba(62, 240, 165, 0.85);
+}
+
+/* Celebration Dual Actions (Keep Building vs New Atom) */
+.celebration-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.celebration-actions-row .btn-secondary {
+  width: auto;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* Daily Mystery Forge Home Card & Weekly Orbit Pill */
+.weekly-orbit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(62, 240, 165, 0.4);
+  background: linear-gradient(135deg, rgba(24, 62, 74, 0.85), rgba(32, 26, 82, 0.92));
+}
+
+.weekly-orbit-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.orbit-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.orbit-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(182, 198, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.orbit-dot.is-lit {
+  border-color: #ffffff;
+  background: var(--accent-mint);
+  box-shadow: 0 0 10px rgba(62, 240, 165, 0.85);
+}
+
+.weekly-orbit-text {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.weekly-orbit-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-gold);
+  white-space: nowrap;
+}
+
+.daily-hero-card {
+  border-radius: var(--radius-lg);
+  padding: 15px 16px;
+  margin-bottom: 13px;
+  border: 2px solid rgba(199, 125, 255, 0.56);
+  background:
+    radial-gradient(circle at 90% 15%, rgba(255, 217, 61, 0.22), transparent 54%),
+    radial-gradient(circle at 12% 88%, rgba(199, 125, 255, 0.22), transparent 52%),
+    linear-gradient(155deg, rgba(60, 34, 122, 0.95), rgba(28, 22, 74, 0.96));
+  box-shadow: 0 12px 28px rgba(8, 5, 26, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.daily-riddle-box {
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(14, 10, 42, 0.62);
+  border: 1.5px solid rgba(199, 125, 255, 0.34);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f3e8ff;
+  line-height: 1.38;
+}
+
+.daily-attempts-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.daily-attempt-chip {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(16, 12, 46, 0.78);
+  border: 1px solid var(--line-medium);
+  color: var(--ink-primary);
+}
+
+.daily-attempt-chip.is-exact {
+  border-color: var(--line-mint);
+  background: rgba(16, 84, 62, 0.9);
+  color: var(--accent-mint);
+}
+
+.daily-archive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.daily-archive-pills {
+  display: flex;
+  gap: 5px;
+}
+
+.daily-day-btn {
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-subtle);
+  background: rgba(18, 14, 52, 0.72);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.daily-day-btn.is-solved {
+  border-color: var(--line-mint);
+  color: var(--accent-mint);
+}
+
+/* Pokédex Sets & Holographic Star-Forged Stamps */
+.pokedex-set-card {
+  padding: 10px 11px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-subtle);
+  background: rgba(16, 13, 46, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pokedex-set-card.is-complete {
+  border-color: var(--line-mint);
+  background: rgba(16, 74, 58, 0.45);
+}
+
+.pokedex-set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.pokedex-set-reward {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.pokedex-set-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.codex-item.is-selected {
+  outline: 2.5px solid var(--accent-cyan);
+  outline-offset: 1px;
+}
+
+.codex-item.is-star-forged {
+  border-color: #ffe566;
+  background:
+    linear-gradient(125deg, rgba(255, 229, 102, 0.16) 0%, rgba(199, 125, 255, 0.18) 50%, rgba(72, 229, 255, 0.16) 100%),
+    linear-gradient(155deg, rgba(58, 46, 134, 0.96), rgba(34, 26, 86, 0.96));
+  box-shadow: 0 0 16px rgba(255, 217, 61, 0.25);
+}
+
+.codex-item.is-locked-clickable {
+  border-style: dashed;
+  border-color: rgba(182, 198, 255, 0.34);
+  background: var(--surface-locked);
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.codex-item.is-locked-clickable:active {
+  transform: scale(0.96);
+}
+
+.star-stamp {
+  color: var(--accent-gold);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.bounty-pin-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #6ef3ff, #24c6ff);
+  color: #032133;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #097aa8;
+}
+
+.bounty-pin-btn:active {
+  transform: translateY(2px);
+}
+
+.active-bounty-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(199, 125, 255, 0.18);
+  border: 1px solid rgba(199, 125, 255, 0.45);
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3e8ff;
+}
+
+.bounty-clear-x {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--accent-gold);
+  padding: 2px 6px;
+}

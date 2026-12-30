@@ -1,4 +1,5 @@
 import {
+  CODEX_CATALOG,
   CORE_CODEX_IDS,
   DISCOVERY_STYLES,
   MISSIONS,
@@ -6,9 +7,11 @@ import {
   QCD_COLORS,
   formatChargeThirds,
   getCoreCodexCount,
+  getDailyPuzzleForDate,
   getElementByProtons,
   getNucleusStability,
   getShellDistribution,
+  getUnlockedBricks,
   identifyForgedAtom,
 } from '../data/physicsData.js';
 import { store } from '../state/store.js';
@@ -16,11 +19,13 @@ import { soundEngine } from '../audio/soundEngine.js';
 import { attachParticleControl } from '../input/touchController.js';
 import { mountChamberCanvas } from './chamberCanvas.js';
 import {
+  buildDailyShareText,
   openCodexModal,
   openLevelUpModal,
   openPhysicsTooltip,
   renderCodexPillInner,
   renderMuteIcon,
+  shareTextWithFallback,
 } from './codexModal.js';
 
 function nextUnusedColor(quarks, currentColor) {
@@ -43,6 +48,10 @@ export function mountForgeView(container) {
   let activeFlights = [];
   let chamberFx = null;
   let lastLevelRendered = null;
+  let lastDrawerSignature = '';
+  let fuseHoldRaf = 0;
+  let fuseHolding = false;
+  let fuseHoldStart = 0;
 
   container.innerHTML = `
     <div class="view-screen forge-screen" id="forge-screen">
@@ -103,6 +112,16 @@ export function mountForgeView(container) {
     winPopEl.classList.remove('is-showing');
   }
 
+  function stopFuseHold() {
+    if (fuseHoldRaf) {
+      window.cancelAnimationFrame(fuseHoldRaf);
+      fuseHoldRaf = 0;
+    }
+    fuseHolding = false;
+    chamberFx.setFusionCharge(0);
+    soundEngine.stopFuseCharge();
+  }
+
   function showToast(html, kind = 'ok', duration = 4200) {
     window.clearTimeout(toastTimer);
     toastEl.innerHTML = html;
@@ -128,9 +147,6 @@ export function mountForgeView(container) {
     );
   }
 
-  /**
-   * Slow, glowing victory arc into the Codex (~2.1s flight AFTER the 1.5s centerpiece win banner):
-   */
   function flyParticleToCodex(
     discoveryId,
     symbol,
@@ -171,8 +187,8 @@ export function mountForgeView(container) {
     tag.style.top = `${startY - 52}px`;
     document.body.appendChild(tag);
 
-    const holdMs = 580;
-    const travelMs = 1520;
+    const holdMs = 560;
+    const travelMs = 1480;
     const startedAt = performance.now();
     let sparkCount = 0;
     let rafHandle = 0;
@@ -256,18 +272,54 @@ export function mountForgeView(container) {
 
   function getActiveMode(state) {
     if (state.playMode === 'sandbox') return state.sandboxTab;
+    if (state.playMode === 'daily') return 'atom';
     return MISSIONS[state.missionIndex]?.mode || 'quark';
   }
 
+  function executeFusion(isPerfect = false) {
+    stopFuseHold();
+    const chamber = store.getState().chamber;
+    const massShake = Math.min(9, 3 + Math.sqrt(chamber.protons + chamber.neutrons) * 0.9);
+    soundEngine.playTunnelFuse(isPerfect);
+    chamberFx.triggerHitStop(isPerfect ? 48 : 35);
+    chamberFx.triggerShake(massShake, 280);
+    chamberFx.triggerWave('', isPerfect ? 'rgba(62, 240, 165, ALPHA)' : 'rgba(255, 224, 102, ALPHA)');
+    chamberFx.triggerConfetti(isPerfect ? 42 : 26);
+    chamberFx.spawnFloatText(isPerfect ? '⚡ PERFECT FUSION!' : '⚡ CORE FUSED!', isPerfect ? '#3ef0a5' : '#ffe566');
+    store.updateChamber({
+      nucleusFused: true,
+      fusedAt: performance.now(),
+      lastDropAt: performance.now(),
+    });
+    clearToast();
+  }
+
   /**
-   * 1.5-second prominent centerpiece Win Banner BEFORE animating into the Codex/Pokédex!
+   * 1.5s prominent centerpiece Win Banner BEFORE launching into the Codex!
+   * Avoids duplicate simultaneous headlines by pairing the centerpiece banner with a crisp fact/action card.
    */
-  function triggerGuidedCelebration(mission, isNewCodex, isSecret = false, overrideConfig = null) {
+  function triggerGuidedCelebration(mission, isNewCodex, kindTag = 'core', overrideConfig = null) {
     clearToast();
     clearWinBanner();
+    stopFuseHold();
     const isCarbon = (overrideConfig?.id || mission?.targetDiscoveryId) === 'carbon';
     chamberFx.triggerConfetti(isCarbon ? 76 : 54);
     chamberFx.triggerWave('', 'rgba(255, 217, 61, ALPHA)');
+
+    const stNow = store.getState();
+    const earnedStar =
+      !overrideConfig &&
+      stNow.playMode === 'guided' &&
+      !stNow.missionUsedHint &&
+      stNow.missionMistakes === 0 &&
+      (!mission.isOnboarding || mission.id === 'mission-c12');
+
+    if (earnedStar && mission?.targetDiscoveryId) {
+      store.markStarForged(mission.targetDiscoveryId);
+    }
+    if (mission?.id === 'mission-c12' && stNow.chamber.usedTripleAlpha) {
+      store.markStarForged('carbon');
+    }
 
     const cfg = overrideConfig || {
       id: mission.targetDiscoveryId,
@@ -288,16 +340,18 @@ export function mountForgeView(container) {
       bannerKicker:
         mission.id === 'mission-c12'
           ? '★ ELEMENT OF LIFE FORGED ★'
-          : mission.level === 1
-            ? '★ PARTICLE FORGED ★'
-            : '★ ELEMENT FORGED ★',
+          : earnedStar
+            ? '★ STAR-FORGED MASTERY ★'
+            : mission.level === 1
+              ? '★ PARTICLE FORGED ★'
+              : '★ ELEMENT FORGED ★',
       bannerTitle: mission.winBannerTitle,
-      bannerSub: mission.winBannerSub,
-      title: mission.winBannerTitle,
+      bannerSub: earnedStar ? `${mission.winBannerSub} · ★ Star-Forged!` : mission.winBannerSub,
+      cardSubTitle: `${mission.particleName} Discovery Note`,
       fact: mission.fact,
       isNewCodex,
-      isSecret,
-      flightTag: '+1 CODEX SLOT!',
+      kindTag, // 'core' | 'bonusElement' | 'secretTrophy' | 'daily'
+      flightTag: earnedStar ? '★ STAR-FORGED!' : '+1 CODEX SLOT!',
       ctaLabel:
         mission.id === 'mission-neutron'
           ? 'Level Up: Forge Elements! →'
@@ -307,9 +361,9 @@ export function mountForgeView(container) {
       action: mission.id === 'mission-neutron' ? 'levelup' : 'advance',
     };
 
-    const stNow = store.getState();
-    const nextCore = getCoreCodexCount(stNow.discovered);
-    const nextBonus = (stNow.bonusElements || []).length;
+    const stUpdated = store.getState();
+    const nextCore = getCoreCodexCount(stUpdated.discovered);
+    const nextBonus = (stUpdated.bonusElements || []).length;
     pendingCelebration = cfg;
     activeWinBanner = cfg;
 
@@ -321,29 +375,88 @@ export function mountForgeView(container) {
       </div>
     `;
     winPopEl.classList.add('is-showing');
+    lastDrawerSignature = '';
     renderUI();
 
     const holdDurationMs = isCarbon ? 1800 : 1500;
     winBannerTimer = window.setTimeout(() => {
       winPopEl.classList.remove('is-showing');
       activeWinBanner = null;
+      if (cfg.skipFlight) return;
       flyParticleToCodex(
         cfg.id,
         cfg.symbol,
         nextCore,
         nextBonus,
-        cfg.flightTag || (cfg.isSecret ? '★ POKÉDEX +1!' : '+1 CODEX SLOT!'),
+        cfg.flightTag || '+1 CODEX SLOT!',
         cfg.style || null
       );
     }, holdDurationMs);
   }
 
   /**
-   * Beginner-proof interactive coaching copy + spotlight helper!
+   * Wave 1 Fading Scaffolding:
+   * - Mission 1 (Proton) and Mission 3 (H-1) give full interactive TAP! guidance automatically.
+   * - All later missions fade out TAP! spotlights & auto-RGB unless player taps opt-in `? Hint`.
+   * - Honest physical near-miss nudges activate naturally when 1 step away or unstable!
    */
   function getBeginnerGuidance(state, mission, mode) {
-    const { chamber, playMode } = state;
+    const { chamber, playMode, hintEnabled } = state;
     if (pendingCelebration) return { text: '', ready: false, targetTile: null, targetColor: null };
+
+    if (playMode === 'daily') {
+      const puzzle = getDailyPuzzleForDate(state.dailyDateKey);
+      const triesUsed = state.dailyAttempts.length;
+      if (chamber.protons === 0) {
+        return {
+          badge: `TRY ${triesUsed + 1}/5`,
+          text: `Read the riddle above & forge your guess atom! (${puzzle.cloudHint})`,
+          ready: false,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
+      const el = getElementByProtons(chamber.protons);
+      const stab = getNucleusStability(chamber.protons, chamber.neutrons);
+      if (chamber.protons >= 2 && !chamber.nucleusFused) {
+        if (!stab.ok) {
+          return {
+            badge: 'UNSTABLE',
+            text:
+              chamber.neutrons < stab.minN
+                ? `<strong>${el?.name}</strong> needs at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal) before fusing!`
+                : `Too many Neutrons for <strong>${el?.name}</strong>! Toggle <strong>-1</strong> to shed Neutrons.`,
+            ready: false,
+            targetTile: null,
+            targetColor: null,
+          };
+        }
+        return {
+          badge: 'HOLD FUSE',
+          text: `Press &amp; hold <strong>Fuse ${el?.name} Core!</strong> below, then balance to <strong>${chamber.protons} e⁻</strong>!`,
+          ready: true,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
+      const needE = chamber.protons - chamber.electrons;
+      if (needE > 0) {
+        return {
+          badge: 'CLOUD',
+          text: `Add <strong>${needE} more e⁻</strong> to balance <strong>${el?.name}</strong> and submit your guess!`,
+          ready: false,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
+      return {
+        badge: 'SUBMIT!',
+        text: `Tap <strong>Check ${el?.name} (#${chamber.protons})!</strong> below to test your daily guess!`,
+        ready: true,
+        targetTile: null,
+        targetColor: null,
+      };
+    }
 
     if (playMode === 'sandbox') {
       if (mode === 'quark') {
@@ -356,11 +469,14 @@ export function mountForgeView(container) {
         };
       }
       if (chamber.protons === 0) {
+        const bounty = state.pinnedBountyZ ? getElementByProtons(state.pinnedBountyZ) : null;
         return {
-          badge: 'POKÉDEX',
-          text: 'Forge <strong>ANY element (#1 to #118)</strong>! Drop Protons & Neutrons to start.',
+          badge: bounty ? `🎯 #${bounty.z}` : 'POKÉDEX',
+          text: bounty
+            ? `Bounty active! Forge <strong>#${bounty.z}</strong> from the riddle above!`
+            : 'Build <strong>ANY element (#1 to #118)</strong>! Use <strong>-1</strong> anytime to trim pieces.',
           ready: false,
-          targetTile: 'proton',
+          targetTile: null,
           targetColor: null,
         };
       }
@@ -368,43 +484,58 @@ export function mountForgeView(container) {
       const stab = getNucleusStability(chamber.protons, chamber.neutrons);
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
         if (!stab.ok) {
+          const diffN = stab.minN - chamber.neutrons;
+          const nearMiss = diffN === 1 ? `Only <strong>1 Neutron shy</strong> of stable ${el?.name}!` : null;
           return {
-            badge: `#${chamber.protons} ${el?.symbol || ''}`,
+            badge: 'WOBBLE',
             text:
-              chamber.neutrons < stab.minN
-                ? `<strong>${el?.name}</strong> needs at least <strong>${stab.minN} Neutrons</strong> of glue (~${stab.typical} is ideal)!`
-                : `Too many Neutrons for <strong>${el?.name}</strong> (max ${stab.maxN}). Tap Clear or add Protons!`,
+              nearMiss ||
+              (chamber.neutrons < stab.minN
+                ? `<strong>${el?.name}</strong> needs at least <strong>${stab.minN} Neutrons</strong> (~${stab.typical} is ideal)!`
+                : `Too many Neutrons for <strong>${el?.name}</strong>! Toggle <strong>-1</strong> to eject extras.`),
             ready: false,
-            targetTile: chamber.neutrons < stab.minN ? 'neutron' : null,
+            targetTile: null,
             targetColor: null,
           };
         }
         return {
-          badge: 'FUSE IT!',
-          text: `<strong>${el?.name}</strong> core ready! Tap <strong>Fuse the Core!</strong> below, then fill its cloud with <strong>${chamber.protons} e⁻</strong>!`,
+          badge: 'HOLD FUSE',
+          text: `Press &amp; hold <strong>Fuse ${el?.name} Core!</strong> until the golden ring locks!`,
           ready: true,
           targetTile: null,
           targetColor: null,
         };
       }
       const needE = chamber.protons - chamber.electrons;
+      if (needE === 1 && (chamber.protons === 2 || chamber.protons === 10 || chamber.protons === 18)) {
+        return {
+          badge: 'SO CLOSE!',
+          text: `Just <strong>1 Electron</strong> away from sealing Noble Gas <strong>${el?.name}</strong>!`,
+          ready: true,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
       if (needE > 0) {
         return {
           badge: 'CLOUD',
-          text: `Fill <strong>${el?.name}'s</strong> electron cloud! Add <strong>${needE} more e⁻</strong> (expect ${chamber.protons} total) to unlock in Pokédex!`,
+          text: `Fill <strong>${el?.name}'s</strong> cloud with <strong>${needE} more e⁻</strong> (expect ${chamber.protons} total)!`,
           ready: false,
-          targetTile: 'electron',
+          targetTile: null,
           targetColor: null,
         };
       }
       return {
-        badge: 'POKÉDEX',
-        text: 'Keep adding Protons, Neutrons & Electrons to invent heavier elements!',
+        badge: 'EVOLVE!',
+        text: `<strong>${el?.name}</strong> complete! Add more Protons &amp; Neutrons right on top to evolve up the Periodic Table!`,
         ready: false,
         targetTile: null,
         targetColor: null,
       };
     }
+
+    // Guided Mode (Level 1 & Level 2)
+    const showSpotlight = Boolean(mission.isOnboarding || hintEnabled);
 
     if (mode === 'quark') {
       const quarks = chamber.quarks;
@@ -419,8 +550,8 @@ export function mountForgeView(container) {
 
       if (hasDupColor) {
         return {
-          badge: 'TIP',
-          text: 'Two quarks share a color! Tap <strong>Clear</strong> and use 1 Red + 1 Green + 1 Blue for <strong>White</strong>.',
+          badge: 'NEAR MISS',
+          text: 'Two quarks share a color! Tap <strong>Clear</strong> and pick 1 Red + 1 Green + 1 Blue for <strong>White</strong>.',
           ready: false,
           targetTile: null,
           targetColor: null,
@@ -433,20 +564,21 @@ export function mountForgeView(container) {
             badge: 'READY!',
             text: `White + Charge ${formatChargeThirds(chargeThirds)} locked! Tap <strong>Glue</strong> to forge your ${mission.particleName}!`,
             ready: true,
-            targetTile: 'gluon',
+            targetTile: showSpotlight ? 'gluon' : null,
             targetColor: null,
           };
         }
         return {
-          badge: 'ALMOST!',
-          text: `Charge is ${formatChargeThirds(chargeThirds)}, but ${mission.particleName} needs <strong>${formatChargeThirds(mission.targetChargeThirds)}</strong>. Tap <strong>Clear</strong> and try ${mission.id === 'mission-proton' ? '2 Up + 1 Down' : '1 Up + 2 Down'}!`,
+          badge: 'SO CLOSE!',
+          text: `Pure White achieved, but Charge is ${formatChargeThirds(chargeThirds)} (need <strong>${formatChargeThirds(mission.targetChargeThirds)}</strong>). Tap <strong>Clear</strong> and adjust Up/Down!`,
           ready: false,
           targetTile: null,
           targetColor: null,
         };
       }
 
-      if (mission.id === 'mission-proton') {
+      // Mission 1 (Proton): full interactive onboarding!
+      if (mission.isOnboarding) {
         const needUp = ups < 2;
         const nextTile = needUp ? 'up' : 'down';
         const nextLabel = needUp ? 'Up Quark (+2/3)' : 'Down Quark (-1/3)';
@@ -456,25 +588,39 @@ export function mountForgeView(container) {
           badge: `STEP ${stepNum}/4`,
           text: colorSelectedMatch
             ? `Tap <strong>${nextLabel}</strong> to drop a <strong>${missingColorName}</strong> quark!`
-            : `First pick <strong>${missingColorName}</strong> below, then tap <strong>${nextLabel}</strong>!`,
+            : `Pick <strong>${missingColorName}</strong> below, then tap <strong>${nextLabel}</strong>!`,
           ready: false,
           targetTile: colorSelectedMatch ? nextTile : null,
           targetColor: colorSelectedMatch ? null : missingColor,
         };
       }
 
+      // Mission 2 (Neutron): Training wheels off unless player taps `? Hint`!
+      if (!hintEnabled) {
+        return {
+          badge: 'YOUR TURN',
+          text: 'You got this! Pick 3 different colors (<strong>R + G + B = White</strong>) &amp; hit Charge <strong>0</strong>. Tap <strong>? Hint</strong> anytime.',
+          ready: false,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
+
       const needDown = downs < 2;
       const nextTile = needDown ? 'down' : 'up';
+      const colorOk = chamber.selectedColor === missingColor;
       return {
-        badge: `STEP ${quarks.length + 1}/4`,
-        text: `Pick <strong>${missingColorName}</strong> and drop <strong>1 Up + 2 Down</strong> to reach Charge <strong>0</strong> + <strong>White</strong>!`,
+        badge: 'HINT ON',
+        text: colorOk
+          ? `Drop <strong>${needDown ? 'Down (-1/3)' : 'Up (+2/3)'}</strong> in <strong>${missingColorName}</strong> (need 1 Up + 2 Down)!`
+          : `First tap <strong>${missingColorName}</strong> below so all 3 mix to White!`,
         ready: false,
-        targetTile: chamber.selectedColor === missingColor ? nextTile : null,
-        targetColor: chamber.selectedColor === missingColor ? null : missingColor,
+        targetTile: colorOk ? nextTile : null,
+        targetColor: colorOk ? null : missingColor,
       };
     }
 
-    // Level 2: Check if user went off-script to craft a Bonus Pokédex Element!
+    // Level 2: Check if user is crafting a Bonus Pokédex Element off-script!
     const exploringBonus =
       chamber.protons > mission.targetProtons ||
       chamber.neutrons > mission.targetNeutrons;
@@ -488,13 +634,13 @@ export function mountForgeView(container) {
             badge: 'BONUS HUNT',
             text: `Building <strong>#${chamber.protons} ${el?.name || ''}</strong>! Add ~${stab.typical} Neutrons for Pokédex (or tap Clear for ${mission.particleName}).`,
             ready: false,
-            targetTile: chamber.neutrons < stab.minN ? 'neutron' : null,
+            targetTile: null,
             targetColor: null,
           };
         }
         return {
           badge: 'BONUS HUNT',
-          text: `<strong>#${chamber.protons} ${el?.name}</strong> ready to fuse! Tap <strong>Fuse the Core!</strong> to unlock it in your Pokédex!`,
+          text: `Hold <strong>Fuse ${el?.name} Core!</strong> to unlock it in your Pokédex!`,
           ready: true,
           targetTile: null,
           targetColor: null,
@@ -503,23 +649,62 @@ export function mountForgeView(container) {
       const needE = Math.max(0, chamber.protons - chamber.electrons);
       return {
         badge: 'BONUS HUNT',
-        text: `Fill <strong>${el?.name}'s</strong> cloud with <strong>${needE} more e⁻</strong> for your Pokédex (or tap Clear for ${mission.particleName})!`,
+        text: `Fill <strong>${el?.name}'s</strong> cloud with <strong>${needE} more e⁻</strong> for Pokédex (or Clear for ${mission.particleName})!`,
         ready: false,
-        targetTile: needE > 0 ? 'electron' : null,
+        targetTile: null,
         targetColor: null,
       };
     }
 
-    // Standard Level 2 Mission Guidance
     const pDiff = mission.targetProtons - chamber.protons;
     const nDiff = mission.targetNeutrons - chamber.neutrons;
     const eDiff = mission.targetElectrons - chamber.electrons;
 
+    if (mission.needsFuse && pDiff === 0 && nDiff === 0 && !chamber.nucleusFused) {
+      return {
+        badge: 'HOLD FUSE',
+        text: 'Protons push apart! Press &amp; hold <strong>Fuse Core!</strong> until the golden ring locks!',
+        ready: true,
+        targetTile: null,
+        targetColor: null,
+      };
+    }
+
+    if (nDiff === 1 && pDiff === 0 && mission.targetNeutrons >= 2) {
+      return {
+        badge: 'SO CLOSE!',
+        text: `Just <strong>1 Neutron shy</strong> of ${mission.particleName}!`,
+        ready: false,
+        targetTile: showSpotlight ? 'neutron' : null,
+        targetColor: null,
+      };
+    }
+
+    // Fading scaffolding in Level 2: Mission 3 (H-1) guides automatically; Missions 4-7 stay crisp unless `? Hint` tapped!
+    if (!showSpotlight) {
+      if (mission.id === 'mission-c12' && chamber.protons === 0) {
+        return {
+          badge: 'STAR POWER',
+          text: 'Forge <strong>6p⁺ 6n⁰</strong> (try <strong>Helium Core</strong> 3× like a real star!), Hold-to-Fuse, then balance <strong>6 e⁻</strong>!',
+          ready: false,
+          targetTile: null,
+          targetColor: null,
+        };
+      }
+      return {
+        badge: 'FORGE IT',
+        text: `Build <strong>${mission.targetCoreText}</strong>${mission.needsFuse ? ' -> Hold-to-Fuse' : ''} -> balance with <strong>${mission.targetElectrons} e⁻</strong>. Tap <strong>? Hint</strong> if stuck!`,
+        ready: false,
+        targetTile: null,
+        targetColor: null,
+      };
+    }
+
     if (mission.unlockHeliumBlock && pDiff >= 2 && nDiff >= 2) {
       const blocksLeft = Math.min(Math.floor(pDiff / 2), Math.floor(nDiff / 2));
       return {
-        badge: 'STAR POWER',
-        text: `Just like a star! Tap <strong>Helium Core (+2p +2n)</strong> ${blocksLeft === 1 ? '1 more time' : `${blocksLeft} times`} to build Carbon's core!`,
+        badge: 'HINT ON',
+        text: `Tap <strong>Helium Core (+2p +2n)</strong> ${blocksLeft === 1 ? '1 more time' : `${blocksLeft} times`} to build Carbon's core!`,
         ready: false,
         targetTile: 'heliumBlock',
         targetColor: null,
@@ -528,7 +713,7 @@ export function mountForgeView(container) {
 
     if (pDiff > 0) {
       return {
-        badge: 'STEP 1',
+        badge: mission.isOnboarding ? 'STEP 1' : 'HINT ON',
         text: `Tap <strong>Proton (+1)</strong> ${pDiff === 1 ? '1 time' : `${pDiff} times`} to build the center of ${mission.particleName}!`,
         ready: false,
         targetTile: 'proton',
@@ -538,35 +723,18 @@ export function mountForgeView(container) {
 
     if (nDiff > 0) {
       return {
-        badge: mission.targetProtons === 1 ? 'ISOTOPE!' : 'STEP 2',
-        text:
-          mission.targetProtons === 1
-            ? `Same 1 Proton = still Hydrogen! Add <strong>${nDiff} Neutron${nDiff > 1 ? 's' : ''}</strong> to make this heavier isotope.`
-            : `Add <strong>${nDiff} Neutron${nDiff > 1 ? 's' : ''}</strong> to glue the pushing Protons together!`,
+        badge: mission.targetProtons === 1 ? 'ISOTOPE!' : 'HINT ON',
+        text: `Add <strong>${nDiff} Neutron${nDiff > 1 ? 's' : ''}</strong> for ${mission.particleName}!`,
         ready: false,
         targetTile: 'neutron',
         targetColor: null,
       };
     }
 
-    if (mission.needsFuse && !chamber.nucleusFused) {
-      return {
-        badge: 'FUSE IT!',
-        text: 'Protons push apart! Tap the glowing <strong>Fuse the Core!</strong> button below to lock them tight!',
-        ready: true,
-        targetTile: null,
-        targetColor: null,
-      };
-    }
-
     if (eDiff > 0) {
-      const shellHint =
-        mission.id === 'mission-c12' && chamber.electrons >= 2
-          ? ' into the 2nd cloud'
-          : ' into the cloud';
       return {
         badge: 'CLOUD',
-        text: `Expect <strong>${mission.targetElectrons} e⁻</strong>! Tap <strong>Electron (-1)</strong> ${eDiff === 1 ? '1 time' : `${eDiff} times`}${shellHint} to hit Charge <strong>0</strong>!`,
+        text: `Expect <strong>${mission.targetElectrons} e⁻</strong>! Tap <strong>Electron (-1)</strong> ${eDiff === 1 ? '1 time' : `${eDiff} times`} to hit Charge <strong>0</strong>!`,
         ready: false,
         targetTile: 'electron',
         targetColor: null,
@@ -596,8 +764,12 @@ export function mountForgeView(container) {
         ...chamber.quarks,
         { id: `q-${Date.now()}-${Math.random()}`, kind, color, bornAt: performance.now() },
       ];
-      const autoColor = nextUnusedColor(nextQuarks, color);
-      store.updateChamber({ quarks: nextQuarks, selectedColor: autoColor, gluonBound: false });
+
+      // Wave 1: Auto-advance RGB ONLY on Mission 1 (Proton onboarding); after Proton, player picks colors!
+      const shouldAutoPickColor = playMode === 'guided' && mission?.isOnboarding;
+      const nextColor = shouldAutoPickColor ? nextUnusedColor(nextQuarks, color) : color;
+
+      store.updateChamber({ quarks: nextQuarks, selectedColor: nextColor, gluonBound: false });
       soundEngine.playQuarkDrop(nextQuarks.length);
 
       if (hadColorAlready) {
@@ -643,12 +815,14 @@ export function mountForgeView(container) {
       const downs = quarks.filter((q) => q.kind === 'down').length;
       store.updateChamber({ gluonBound: true });
       soundEngine.playGluonBind();
+      chamberFx.triggerHitStop(32);
+      chamberFx.triggerShake(4.2, 220);
 
       if (ups === 2 && downs === 1) {
         const isNew = store.unlockDiscovery('proton');
         if (playMode === 'guided' && mission.id === 'mission-proton') {
           soundEngine.playDiscovery();
-          triggerGuidedCelebration(mission, isNew, false);
+          triggerGuidedCelebration(mission, isNew, 'core');
         } else if (playMode === 'guided') {
           store.recordMistake();
           showToast(
@@ -675,7 +849,7 @@ export function mountForgeView(container) {
         const isNew = store.unlockDiscovery('neutron');
         if (playMode === 'guided' && mission.id === 'mission-neutron') {
           soundEngine.playDiscovery();
-          triggerGuidedCelebration(mission, isNew, false);
+          triggerGuidedCelebration(mission, isNew, 'core');
         } else if (playMode === 'guided') {
           store.recordMistake();
           showToast(
@@ -701,16 +875,16 @@ export function mountForgeView(container) {
       if (ups === 3) {
         const isNew = store.unlockDiscovery('delta-pp');
         soundEngine.playSecret();
-        triggerGuidedCelebration(mission, isNew, true, {
+        triggerGuidedCelebration(mission, isNew, 'secretTrophy', {
           id: 'delta-pp',
           symbol: 'Δ⁺⁺',
-          bannerKicker: '★ BONUS DISCOVERY! ★',
+          bannerKicker: '★ SECRET QUARK TROPHY! ★',
           bannerTitle: 'Triple-Up Particle Found!',
-          bannerSub: '3 Up Quarks = Charge +2 (Bonus Codex Trophy!)',
-          title: 'Bonus Trophy: Triple-Up (Δ⁺⁺)!',
-          fact: 'Three Up quarks pack a rare +2 charge! Logged as a Bonus Trophy in your Codex.',
+          bannerSub: '3 Up Quarks = Charge +2',
+          cardSubTitle: 'Bonus Collider Trophy (Δ⁺⁺)',
+          fact: 'Three Up quarks pack a rare +2 charge! Logged under Bonus Quarks & Isotopes in your Codex.',
           isNewCodex: isNew,
-          isSecret: true,
+          kindTag: 'secretTrophy',
           flightTag: '★ BONUS TROPHY!',
           ctaLabel: playMode === 'guided' ? `Back to Goal: ${mission.goalTitle} →` : 'Forge Another Particle →',
           action: 'reset',
@@ -721,16 +895,16 @@ export function mountForgeView(container) {
       if (downs === 3) {
         const isNew = store.unlockDiscovery('delta-m');
         soundEngine.playSecret();
-        triggerGuidedCelebration(mission, isNew, true, {
+        triggerGuidedCelebration(mission, isNew, 'secretTrophy', {
           id: 'delta-m',
           symbol: 'Δ⁻',
-          bannerKicker: '★ BONUS DISCOVERY! ★',
+          bannerKicker: '★ SECRET QUARK TROPHY! ★',
           bannerTitle: 'Triple-Down Particle Found!',
-          bannerSub: '3 Down Quarks = Charge -1 (Bonus Codex Trophy!)',
-          title: 'Bonus Trophy: Triple-Down (Δ⁻)!',
-          fact: 'Three Down quarks briefly form a rare -1 particle! Logged as a Bonus Trophy in your Codex.',
+          bannerSub: '3 Down Quarks = Charge -1',
+          cardSubTitle: 'Bonus Collider Trophy (Δ⁻)',
+          fact: 'Three Down quarks briefly form a rare -1 particle! Logged under Bonus Quarks & Isotopes in your Codex.',
           isNewCodex: isNew,
-          isSecret: true,
+          kindTag: 'secretTrophy',
           flightTag: '★ BONUS TROPHY!',
           ctaLabel: playMode === 'guided' ? `Back to Goal: ${mission.goalTitle} →` : 'Forge Another Particle →',
           action: 'reset',
@@ -741,10 +915,111 @@ export function mountForgeView(container) {
     return false;
   }
 
+  function submitDailyGuess() {
+    const state = store.getState();
+    const { chamber } = state;
+    const puzzle = getDailyPuzzleForDate(state.dailyDateKey);
+    const guessEl = getElementByProtons(chamber.protons);
+    if (!guessEl) return;
+
+    const guessShells = getShellDistribution(chamber.electrons);
+    const guessShellCount = guessShells.s4 > 0 ? 4 : guessShells.s3 > 0 ? 3 : guessShells.s2 > 0 ? 2 : 1;
+    const verdict =
+      chamber.protons === puzzle.z ? 'exact' : chamber.protons < puzzle.z ? 'low' : 'high';
+    const shellMatch = guessShellCount === puzzle.shellCount;
+
+    const { attempts, finished, solved, elapsedSec } = store.recordDailyAttempt(
+      {
+        z: chamber.protons,
+        symbol: guessEl.symbol,
+        name: guessEl.name,
+        verdict,
+        shellMatch,
+      },
+      verdict === 'exact'
+    );
+
+    if (solved) {
+      // Also log the solved element in the Pokédex!
+      const match = identifyForgedAtom(chamber.protons, chamber.neutrons, chamber.electrons, chamber.nucleusFused);
+      if (match?.kind === 'bonusElement') store.unlockBonusElement(match);
+      else if (match?.kind === 'core') store.unlockDiscovery(match.id);
+      soundEngine.playDiscovery();
+      const targetEl = puzzle.element;
+      triggerGuidedCelebration(null, true, 'daily', {
+        id: targetEl.id,
+        symbol: targetEl.symbol,
+        style: { bg: targetEl.bg, spark: targetEl.spark },
+        bannerKicker: `★ DAILY MYSTERY #${puzzle.puzzleNumber} SOLVED! ★`,
+        bannerTitle: `It's ${targetEl.name} (#${targetEl.z})!`,
+        bannerSub: `Solved in ${attempts.length}/5 · ${elapsedSec}s`,
+        cardSubTitle: `Daily #${puzzle.puzzleNumber} · #${targetEl.z} ${targetEl.name}`,
+        fact: targetEl.fact,
+        isNewCodex: true,
+        kindTag: 'daily',
+        dailyResult: {
+          puzzleNumber: puzzle.puzzleNumber,
+          solved: true,
+          tries: attempts.length,
+          elapsedSec,
+          attempts,
+        },
+        flightTag: '★ DAILY SOLVED!',
+        ctaLabel: 'Share Result Grid 📋',
+        secondaryLabel: 'Back Home',
+        action: 'dailyShare',
+      });
+      return;
+    }
+
+    if (finished) {
+      soundEngine.playRepelOrWarn();
+      const targetEl = puzzle.element;
+      triggerGuidedCelebration(null, false, 'daily', {
+        id: targetEl.id,
+        symbol: targetEl.symbol,
+        style: { bg: targetEl.bg, spark: targetEl.spark },
+        bannerKicker: `DAILY #${puzzle.puzzleNumber} REVEAL`,
+        bannerTitle: `Today's Atom was ${targetEl.name} (#${targetEl.z})`,
+        bannerSub: `${targetEl.fact}`,
+        cardSubTitle: `Answer: #${targetEl.z} ${targetEl.name}`,
+        fact: targetEl.fact,
+        isNewCodex: false,
+        kindTag: 'daily',
+        skipFlight: true,
+        dailyResult: {
+          puzzleNumber: puzzle.puzzleNumber,
+          solved: false,
+          tries: attempts.length,
+          elapsedSec,
+          attempts,
+        },
+        ctaLabel: 'Share Attempt Grid 📋',
+        secondaryLabel: 'Back Home',
+        action: 'dailyShare',
+      });
+      return;
+    }
+
+    // Proximity hint after wrong guess + keep chamber or clear cleanly for next try!
+    soundEngine.playRepelOrWarn();
+    const diff = Math.abs(puzzle.z - chamber.protons);
+    const dirWord = verdict === 'low' ? 'Go HEAVIER (more Protons)!' : 'Go LIGHTER (fewer Protons)!';
+    const proxWord = diff <= 2 ? '🔥 Super warm! Within 2 Protons!' : shellMatch ? '🟡 Right Electron Cloud shell!' : '🔵 Different Electron Cloud shell.';
+    showToast(
+      `<strong>Guess ${attempts.length}/5: ${guessEl.name} (#${chamber.protons})</strong> · ${dirWord} ${proxWord}`,
+      'warn',
+      5000
+    );
+  }
+
   function checkAtomDiscovery(nextProtons, nextNeutrons, nextElectrons, isFused) {
     const state = store.getState();
     const { playMode, missionIndex } = state;
     const mission = MISSIONS[missionIndex];
+
+    // Daily mode waits for player to tap Submit Guess (or lets them inspect first!)
+    if (playMode === 'daily') return false;
 
     // 1. Check active Guided Level 2 Mission match first!
     if (playMode === 'guided' && mission.mode === 'atom') {
@@ -755,62 +1030,71 @@ export function mountForgeView(container) {
       if (coreReady && nextElectrons === mission.targetElectrons) {
         const isNew = store.unlockDiscovery(mission.targetDiscoveryId);
         soundEngine.playDiscovery();
-        triggerGuidedCelebration(mission, isNew, false);
+        triggerGuidedCelebration(mission, isNew, 'core');
         return true;
       }
     }
 
-    // 2. Dynamic Pokédex & Sandbox recognition (supports ANY element #1 Hydrogen to #118 Oganesson!)
+    // 2. Dynamic Pokédex & Sandbox recognition (Elements #1 to #118 + Isotopes!)
     const match = identifyForgedAtom(nextProtons, nextNeutrons, nextElectrons, isFused);
     if (!match) return false;
 
+    const nextEl = getElementByProtons(nextProtons + 1);
+    const keepLabel = nextEl
+      ? `Keep Building (→ #${nextEl.z} ${nextEl.symbol}) →`
+      : 'Keep Building →';
+
     if (match.kind === 'bonusElement') {
-      const isNewBonus = store.unlockBonusElement(match);
+      const wasBounty = state.pinnedBountyZ === match.z;
+      const { isNewElement, isNewIsotope } = store.unlockBonusElement(match);
       soundEngine.playSecret();
-      triggerGuidedCelebration(mission, isNewBonus, true, {
+      triggerGuidedCelebration(mission, isNewElement || isNewIsotope, 'bonusElement', {
         id: match.id,
         symbol: match.symbol,
         style: { bg: match.bg, spark: match.spark },
-        bannerKicker: isNewBonus ? '★ NEW POKÉDEX ELEMENT! ★' : '★ BONUS ELEMENT FORGED! ★',
+        bannerKicker: wasBounty
+          ? '🎯 BOUNTY CAPTURED! ★'
+          : isNewElement
+            ? '★ NEW POKÉDEX ELEMENT! ★'
+            : isNewIsotope
+              ? '★ NEW ISOTOPE LOGGED! ★'
+              : '★ BONUS ELEMENT FORGED! ★',
         bannerTitle: `You've created ${match.name}!`,
         bannerSub: `Element #${match.z} (${match.massSymbol}) · Cloud: ${match.shellsText} e⁻`,
-        title: `#${match.z} ${match.name} (${match.massSymbol})`,
-        fact: `${match.detail} (${isNewBonus ? 'Added as a Bonus Element in your Codex Pokédex!' : 'Already logged in your Pokédex!'})`,
-        isNewCodex: isNewBonus,
-        isSecret: true,
-        flightTag: isNewBonus ? '★ POKÉDEX +1!' : '★ BONUS ELEMENT!',
-        ctaLabel:
-          playMode === 'guided'
-            ? `Back to Goal: ${mission.goalTitle} →`
-            : 'Now Forge Another Element →',
-        action: 'reset',
+        cardSubTitle: `#${match.z} ${match.name} (${match.massSymbol})`,
+        fact: `${match.detail} (${isNewElement ? 'Added to your Element Pokédex!' : isNewIsotope ? 'New isotope variant saved!' : 'Already in your Pokédex!'})`,
+        isNewCodex: isNewElement || isNewIsotope,
+        kindTag: 'bonusElement',
+        flightTag: wasBounty ? '🎯 BOUNTY +1!' : isNewElement ? '★ POKÉDEX +1!' : '★ ISOTOPE +1!',
+        ctaLabel: playMode === 'sandbox' ? keepLabel : `Back to Goal: ${mission.goalTitle} →`,
+        secondaryLabel: playMode === 'sandbox' ? 'New Atom' : null,
+        action: playMode === 'sandbox' ? 'keep' : 'reset',
       });
       return true;
     }
 
     if (match.kind === 'secret') {
       const isNew = store.unlockDiscovery(match.id);
+      if (isNew) store.markStarForged(match.id);
       soundEngine.playSecret();
       const factText =
         match.id === 'helium3'
           ? 'Rare Helium-3 isotope! Light Helium-3 is scarce on Earth, but solar winds sprinkle it across the Moon.'
           : 'Nature\'s clock! Carbon-14 has 2 extra Neutrons and helps scientists date ancient artifacts.';
-      triggerGuidedCelebration(mission, isNew, true, {
+      triggerGuidedCelebration(mission, isNew, 'secretTrophy', {
         id: match.id,
         symbol: match.symbol,
-        bannerKicker: '★ BONUS ISOTOPE DISCOVERED! ★',
+        bannerKicker: '★ RARE ISOTOPE DISCOVERED! ★',
         bannerTitle: `You've created ${match.name}!`,
-        bannerSub: `${nextProtons} Protons + ${nextNeutrons} Neutrons · Bonus Codex Entry`,
-        title: `Bonus Isotope: ${match.name} (${match.symbol})`,
+        bannerSub: `${nextProtons} Protons + ${nextNeutrons} Neutrons · ★ Star-Forged`,
+        cardSubTitle: `Bonus Isotope: ${match.name} (${match.symbol})`,
         fact: factText,
         isNewCodex: isNew,
-        isSecret: true,
-        flightTag: '★ BONUS ISOTOPE!',
-        ctaLabel:
-          playMode === 'guided'
-            ? `Back to Goal: ${mission.goalTitle} →`
-            : 'Now Forge Another Element →',
-        action: 'reset',
+        kindTag: 'secretTrophy',
+        flightTag: '★ RARE ISOTOPE!',
+        ctaLabel: playMode === 'sandbox' ? keepLabel : `Back to Goal: ${mission.goalTitle} →`,
+        secondaryLabel: playMode === 'sandbox' ? 'New Atom' : null,
+        action: playMode === 'sandbox' ? 'keep' : 'reset',
       });
       return true;
     }
@@ -819,22 +1103,20 @@ export function mountForgeView(container) {
       const isNew = store.unlockDiscovery(match.id);
       soundEngine.playDiscovery();
       const storyMission = MISSIONS.find((m) => m.targetDiscoveryId === match.id);
-      triggerGuidedCelebration(mission, isNew, false, {
+      triggerGuidedCelebration(mission, isNew, 'core', {
         id: match.id,
         symbol: match.symbol,
         bannerKicker: match.id === 'carbon' ? '★ ELEMENT OF LIFE FORGED ★' : '★ ELEMENT FORGED ★',
         bannerTitle: storyMission?.winBannerTitle || `You've created ${match.name}!`,
         bannerSub: storyMission?.winBannerSub || `${nextProtons} Protons + ${nextNeutrons} Neutrons`,
-        title: storyMission?.winBannerTitle || `${match.name} Forged!`,
+        cardSubTitle: `${match.name} Discovery Note`,
         fact: storyMission?.fact || 'Logged in your Universe Codex!',
         isNewCodex: isNew,
-        isSecret: false,
+        kindTag: 'core',
         flightTag: '+1 CODEX SLOT!',
-        ctaLabel:
-          playMode === 'guided'
-            ? `Back to Goal: ${mission.goalTitle} →`
-            : 'Now Forge Another Element →',
-        action: 'reset',
+        ctaLabel: playMode === 'sandbox' ? keepLabel : `Back to Goal: ${mission.goalTitle} →`,
+        secondaryLabel: playMode === 'sandbox' ? 'New Atom' : null,
+        action: playMode === 'sandbox' ? 'keep' : 'reset',
       });
       return true;
     }
@@ -845,25 +1127,43 @@ export function mountForgeView(container) {
   function handleAtomChamberAction(kind) {
     if (pendingCelebration) return false;
     const state = store.getState();
-    const { chamber, playMode, batchStep } = state;
-    const step = playMode === 'sandbox' ? batchStep : 1;
+    const { chamber, playMode, batchStep, ejectMode } = state;
+    const step = playMode === 'guided' ? 1 : batchStep;
+    const removing = playMode !== 'guided' && ejectMode;
+    const part = PARTICLES[kind];
 
-    // Golden Star-Fusion Helium Core (+2p, +2n per step)
-    if (kind === 'heliumBlock') {
-      const addP = 2 * step;
-      const addN = 2 * step;
+    // Stellar Fusion Bricks (Helium, Carbon, Oxygen, Silicon, Iron Core!)
+    if (part && part.category === 'brick') {
+      if (removing) {
+        const nextP = Math.max(0, chamber.protons - part.protons * step);
+        const nextN = Math.max(0, chamber.neutrons - part.neutrons * step);
+        const nextE = Math.min(chamber.electrons, nextP);
+        store.updateChamber({
+          protons: nextP,
+          neutrons: nextN,
+          electrons: nextE,
+          nucleusFused: nextP <= 1,
+          lastDropAt: performance.now(),
+        });
+        soundEngine.playEject();
+        return true;
+      }
+      const addP = part.protons * step;
+      const addN = part.neutrons * step;
       if (chamber.protons + addP > 118) {
         soundEngine.playRepelOrWarn();
-        shakeTile('heliumBlock');
+        shakeTile(kind);
         showToast('<strong>Max Element #118 (Oganesson) reached!</strong> Switch to ×1 or fuse your core.', 'warn', 2800);
         return false;
       }
       const nextP = chamber.protons + addP;
       const nextN = chamber.neutrons + addN;
+      const isTripleAlpha = kind === 'heliumBlock' && nextP === 6 && nextN === 6;
       store.updateChamber({
         protons: nextP,
         neutrons: nextN,
         nucleusFused: false,
+        usedTripleAlpha: chamber.usedTripleAlpha || isTripleAlpha,
         lastDropAt: performance.now(),
       });
       soundEngine.playQuarkDrop(nextP);
@@ -872,6 +1172,19 @@ export function mountForgeView(container) {
     }
 
     if (kind === 'proton') {
+      if (removing) {
+        if (chamber.protons <= 0) return false;
+        const nextP = Math.max(0, chamber.protons - step);
+        const nextE = Math.min(chamber.electrons, nextP);
+        store.updateChamber({
+          protons: nextP,
+          electrons: nextE,
+          nucleusFused: nextP <= 1,
+          lastDropAt: performance.now(),
+        });
+        soundEngine.playEject();
+        return true;
+      }
       if (chamber.protons >= 118) {
         soundEngine.playRepelOrWarn();
         shakeTile('proton');
@@ -885,14 +1198,29 @@ export function mountForgeView(container) {
         lastDropAt: performance.now(),
       });
       soundEngine.playQuarkDrop(nextP);
+      if (nextP >= 2 && !getNucleusStability(nextP, chamber.neutrons).ok) {
+        soundEngine.playGeigerTick();
+      }
       clearToast();
       return true;
     }
 
     if (kind === 'neutron') {
+      if (removing) {
+        if (chamber.neutrons <= 0) return false;
+        const nextN = Math.max(0, chamber.neutrons - step);
+        store.updateChamber({
+          neutrons: nextN,
+          nucleusFused: chamber.protons <= 1,
+          lastDropAt: performance.now(),
+        });
+        soundEngine.playEject();
+        return true;
+      }
       if (chamber.protons === 0) {
         soundEngine.playRepelOrWarn();
         shakeTile('neutron');
+        store.recordMistake();
         showToast('<strong>Drop a Proton first!</strong> Protons decide which element you are creating.', 'warn', 3000);
         return false;
       }
@@ -904,20 +1232,32 @@ export function mountForgeView(container) {
         lastDropAt: performance.now(),
       });
       soundEngine.playQuarkDrop(nextN + 1);
+      if (chamber.protons >= 2 && !getNucleusStability(chamber.protons, nextN).ok) {
+        soundEngine.playGeigerTick();
+      }
       clearToast();
       return true;
     }
 
     if (kind === 'electron') {
+      if (removing) {
+        if (chamber.electrons <= 0) return false;
+        const nextE = Math.max(0, chamber.electrons - step);
+        store.updateChamber({ electrons: nextE, lastElectronAt: performance.now() });
+        soundEngine.playEject();
+        return true;
+      }
       if (chamber.protons === 0) {
         soundEngine.playRepelOrWarn();
         shakeTile('electron');
+        store.recordMistake();
         showToast('<strong>Build the center first!</strong> Drop a Proton so the electron cloud can form around it.', 'warn', 3000);
         return false;
       }
       if (chamber.protons >= 2 && !chamber.nucleusFused) {
         soundEngine.playRepelOrWarn();
         shakeTile('electron');
+        store.recordMistake();
         const stab = getNucleusStability(chamber.protons, chamber.neutrons);
         const el = getElementByProtons(chamber.protons);
         if (!stab.ok) {
@@ -927,24 +1267,40 @@ export function mountForgeView(container) {
             3600
           );
         } else {
-          showToast('<strong>Fuse the center first!</strong> Tap the glowing <strong>Fuse the Core!</strong> button in the chamber.', 'warn', 3200);
+          showToast('<strong>Hold to Fuse first!</strong> Press &amp; hold the glowing <strong>Fuse Core!</strong> button in the chamber.', 'warn', 3200);
         }
         return false;
       }
       if (chamber.electrons >= chamber.protons) {
         soundEngine.playRepelOrWarn();
         shakeTile('electron');
+        store.recordMistake();
         showToast('<strong>Cloud already balanced at Charge 0!</strong> Each Proton expects 1 Electron.', 'warn', 2800);
         return false;
       }
 
+      const prevE = chamber.electrons;
       const nextE = Math.min(chamber.protons, chamber.electrons + step);
       store.updateChamber({
         electrons: nextE,
         lastDropAt: performance.now(),
         lastElectronAt: performance.now(),
       });
-      soundEngine.playElectronBloom(nextE);
+
+      // Shell-Sealing Harmonic Chime & Floating Shout at 2, 10, 18 electrons!
+      if (prevE < 2 && nextE >= 2) {
+        soundEngine.playShellSealed(1);
+        chamberFx.spawnFloatText('★ INNER CLOUD SEALED (2/2)!', '#48e5ff');
+      } else if (prevE < 10 && nextE >= 10) {
+        soundEngine.playShellSealed(2);
+        chamberFx.spawnFloatText('★ 2ND CLOUD SEALED (8/8)!', '#d8a6ff');
+      } else if (prevE < 18 && nextE >= 18) {
+        soundEngine.playShellSealed(3);
+        chamberFx.spawnFloatText('★ 3RD CLOUD SEALED (8/8)!', '#3ef0a5');
+      } else {
+        soundEngine.playElectronBloom(nextE);
+      }
+
       clearToast();
       checkAtomDiscovery(chamber.protons, chamber.neutrons, nextE, chamber.nucleusFused);
       return true;
@@ -957,18 +1313,87 @@ export function mountForgeView(container) {
     return mode === 'quark' ? handleQuarkChamberAction(kind) : handleAtomChamberAction(kind);
   }
 
-  function renderUI() {
-    drawerCleanups.forEach((fn) => fn());
-    drawerCleanups = [];
+  function bindHoldToFuse(btn) {
+    if (!btn) return;
+    const fillEl = btn.querySelector('.fuse-charge-fill');
+    const labelEl = btn.querySelector('.fuse-btn-label');
+    const origText = labelEl ? labelEl.textContent : '⚡ Hold to Fuse!';
+    const holdDurationMs = 680;
 
+    function finishHold(fromRelease) {
+      if (!fuseHolding) return;
+      const pct = Math.min(1, (performance.now() - fuseHoldStart) / holdDurationMs);
+      stopFuseHold();
+      btn.classList.remove('is-charging');
+      if (fillEl) fillEl.style.width = '0%';
+      if (labelEl) labelEl.textContent = origText;
+
+      if (pct >= 0.68 || !fromRelease) {
+        executeFusion(pct >= 0.68 && pct < 0.99);
+      } else {
+        soundEngine.playRepelOrWarn();
+        showToast('<strong>Hold a tiny bit longer!</strong> Keep pressing until the golden ring snaps shut!', 'warn', 2600);
+      }
+    }
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (fuseHolding) return;
+      e.preventDefault();
+      fuseHolding = true;
+      fuseHoldStart = performance.now();
+      btn.classList.add('is-charging');
+      soundEngine.startFuseCharge();
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+
+      function tick(now) {
+        if (!fuseHolding) return;
+        const pct = Math.min(1, (now - fuseHoldStart) / holdDurationMs);
+        chamberFx.setFusionCharge(pct);
+        if (fillEl) fillEl.style.width = `${Math.round(pct * 100)}%`;
+        if (labelEl) {
+          labelEl.textContent = pct >= 0.72 ? '⚡ RELEASE NOW!' : '⚡ Squeezing Core...';
+        }
+        if (pct >= 1) {
+          finishHold(false);
+          return;
+        }
+        fuseHoldRaf = window.requestAnimationFrame(tick);
+      }
+      fuseHoldRaf = window.requestAnimationFrame(tick);
+    });
+
+    btn.addEventListener('pointerup', () => finishHold(true));
+    btn.addEventListener('pointercancel', () => {
+      stopFuseHold();
+      btn.classList.remove('is-charging');
+      if (fillEl) fillEl.style.width = '0%';
+      if (labelEl) labelEl.textContent = origText;
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        executeFusion(true);
+      }
+    });
+  }
+
+  function renderUI() {
     const state = store.getState();
-    const { chamber, playMode, missionIndex, muted, batchStep } = state;
+    const { chamber, playMode, missionIndex, muted, batchStep, ejectMode, hintEnabled } = state;
     const mode = getActiveMode(state);
     const mission = MISSIONS[missionIndex] || MISSIONS[0];
-    const currentLevel = playMode === 'sandbox' ? 0 : mission.level;
+    const currentLevel = playMode === 'guided' ? mission.level : 0;
 
     // Top Level Badge
-    if (playMode === 'sandbox') {
+    if (playMode === 'daily') {
+      const dp = getDailyPuzzleForDate(state.dailyDateKey);
+      levelPillEl.className = 'hud-level-pill is-sandbox';
+      levelPillEl.textContent = `📅 DAILY #${dp.puzzleNumber}`;
+    } else if (playMode === 'sandbox') {
       levelPillEl.className = 'hud-level-pill is-sandbox';
       levelPillEl.textContent = mode === 'quark' ? '🧪 SANDBOX · Quarks' : '🧪 SANDBOX · Pokédex';
     } else if (currentLevel === 1) {
@@ -997,7 +1422,12 @@ export function mountForgeView(container) {
       coachStripEl.innerHTML = '';
     }
 
-    goalCardEl.className = `goal-banner-card ${currentLevel === 2 || (playMode === 'sandbox' && mode === 'atom') ? 'is-level-2' : ''}`;
+    goalCardEl.className = `goal-banner-card ${currentLevel === 2 || playMode === 'daily' || (playMode === 'sandbox' && mode === 'atom') ? 'is-level-2' : ''}`;
+
+    const showHintBtn = playMode === 'guided' && !mission.isOnboarding && !pendingCelebration;
+    const hintBtnHtml = showHintBtn
+      ? `<button type="button" class="hint-pill-btn ${hintEnabled ? 'is-on' : ''}" id="btn-hint-toggle">${hintEnabled ? 'Hint ON' : '? Hint'}</button>`
+      : '';
 
     if (mode === 'quark') {
       const chargeThirds = chamber.quarks.reduce((s, q) => s + PARTICLES[q.kind].chargeThirds, 0);
@@ -1010,7 +1440,6 @@ export function mountForgeView(container) {
       const hasG = chamber.quarks.some((q) => q.color === 'G');
       const hasB = chamber.quarks.some((q) => q.color === 'B');
       const colorMet = chamber.quarks.length === 3 && hasR && hasG && hasB;
-
       const goalChargeStr = goalThirds !== null ? formatChargeThirds(goalThirds) : 'Whole';
 
       goalCardEl.innerHTML = `
@@ -1019,7 +1448,7 @@ export function mountForgeView(container) {
             <span class="goal-tag">GOAL</span>
             <h2 class="goal-title" id="hud-goal">${playMode === 'guided' ? mission.goalTitle : 'Free Quark Lab'}</h2>
           </div>
-          ${playMode === 'guided' ? `<span class="goal-step-chip">${mission.levelStep}</span>` : ''}
+          ${hintBtnHtml}
           <button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>Clear</button>
         </div>
 
@@ -1079,20 +1508,57 @@ export function mountForgeView(container) {
           : chamber.protons > 0 && stab.ok && (chamber.protons === 1 || chamber.nucleusFused);
 
       const shells = getShellDistribution(chamber.electrons);
+      const dailyPuzzle = playMode === 'daily' ? getDailyPuzzleForDate(state.dailyDateKey) : null;
+      const pinnedEl = playMode === 'sandbox' && state.pinnedBountyZ ? getElementByProtons(state.pinnedBountyZ) : null;
 
-      const sandboxHeadline = liveEl
-        ? `#${liveEl.z} ${liveEl.name} (${liveEl.symbol})`
-        : 'Forge Any Element';
+      const topTag = playMode === 'guided' ? 'GOAL' : playMode === 'daily' ? 'MYSTERY' : 'ATOM';
+      const topHeadline =
+        playMode === 'guided'
+          ? mission.goalTitle
+          : playMode === 'daily'
+            ? liveEl
+              ? `Guess: #${liveEl.z} ${liveEl.name}`
+              : `Daily Riddle #${dailyPuzzle.puzzleNumber}`
+            : liveEl
+              ? `#${liveEl.z} ${liveEl.name} (${liveEl.symbol})`
+              : 'Forge Any Element';
+
+      const dailyRiddleRow =
+        playMode === 'daily' && dailyPuzzle
+          ? `<div class="daily-riddle-box" style="padding:6px 9px;font-size:11.5px;">"${dailyPuzzle.riddle}"</div>
+             ${
+               state.dailyAttempts.length > 0
+                 ? `<div class="daily-attempts-strip">
+                     ${state.dailyAttempts
+                       .map(
+                         (a) =>
+                           `<span class="daily-attempt-chip ${a.verdict === 'exact' ? 'is-exact' : ''}">${a.symbol} ${a.verdict === 'exact' ? '🟢✨' : a.verdict === 'low' ? '⬆️' : '⬇️'}</span>`
+                       )
+                       .join('')}
+                   </div>`
+                 : ''
+             }`
+          : '';
+
+      const bountyRow = pinnedEl
+        ? `<div class="active-bounty-bar" id="active-bounty-bar">
+            <span>🎯 <strong>Bounty #${pinnedEl.z}:</strong> "${pinnedEl.riddle}"</span>
+            <button type="button" class="bounty-clear-x" id="btn-clear-bounty" aria-label="Clear bounty">✕</button>
+          </div>`
+        : '';
 
       goalCardEl.innerHTML = `
         <div class="goal-banner-top">
           <div class="goal-title-wrap">
-            <span class="goal-tag">${playMode === 'guided' ? 'GOAL' : 'ATOM'}</span>
-            <h2 class="goal-title" id="hud-goal">${playMode === 'guided' ? mission.goalTitle : sandboxHeadline}</h2>
+            <span class="goal-tag">${topTag}</span>
+            <h2 class="goal-title" id="hud-goal">${topHeadline}</h2>
           </div>
-          ${playMode === 'guided' ? `<span class="goal-step-chip">${mission.levelStep}</span>` : ''}
+          ${hintBtnHtml}
           <button type="button" class="clear-chamber-btn" id="btn-clear-chamber" ${pendingCelebration ? 'style="visibility:hidden;"' : ''}>Clear</button>
         </div>
+
+        ${dailyRiddleRow}
+        ${bountyRow}
 
         <div class="goal-meters-row">
           <button type="button" class="readout-trigger ${coreMet ? 'is-met' : ''}" id="btn-tip-core" aria-label="Explain Atom Core">
@@ -1143,37 +1609,62 @@ export function mountForgeView(container) {
         soundEngine.playTap();
         openPhysicsTooltip('charge_atom');
       });
+      goalCardEl.querySelector('#btn-clear-bounty')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        store.setPinnedBounty(null);
+      });
     }
+
+    goalCardEl.querySelector('#btn-hint-toggle')?.addEventListener('click', () => {
+      soundEngine.playTap();
+      store.toggleHint();
+    });
 
     goalCardEl.querySelector('#btn-clear-chamber')?.addEventListener('click', () => {
       soundEngine.playTap();
+      stopFuseHold();
       store.resetChamber();
       clearToast();
     });
 
-    // Chamber Fuse Core button (works for Helium-4, Carbon-12, AND ANY Bonus Element #2..#118!)
+    // Chamber Action Button: Hold-to-Fuse OR Daily Guess Submit!
     const stabNow = getNucleusStability(chamber.protons, chamber.neutrons);
     const canFuseNow =
       mode === 'atom' &&
       !chamber.nucleusFused &&
       chamber.protons >= 2 &&
       stabNow.ok &&
-      (playMode === 'sandbox' ||
+      (playMode !== 'guided' ||
         (chamber.protons === mission.targetProtons && chamber.neutrons === mission.targetNeutrons && mission.needsFuse) ||
         chamber.protons > mission.targetProtons ||
         chamber.neutrons > mission.targetNeutrons);
 
+    const canSubmitDaily =
+      playMode === 'daily' &&
+      !pendingCelebration &&
+      chamber.protons > 0 &&
+      chamber.electrons === chamber.protons &&
+      (chamber.protons === 1 || chamber.nucleusFused);
+
     if (!pendingCelebration && canFuseNow) {
       const elFuse = getElementByProtons(chamber.protons);
       actionWrapEl.innerHTML = `
-        <button type="button" class="fuse-action-btn" id="btn-tunnel-fuse">⚡ Fuse ${elFuse ? elFuse.name : ''} Core!</button>
+        <button type="button" class="fuse-action-btn" id="btn-tunnel-fuse">
+          <span class="fuse-charge-fill"></span>
+          <span class="fuse-btn-label">⚡ Hold to Fuse ${elFuse ? elFuse.name : ''} Core!</span>
+        </button>
       `;
-      actionWrapEl.querySelector('#btn-tunnel-fuse')?.addEventListener('click', () => {
-        soundEngine.playTunnelFuse();
-        chamberFx.triggerWave('', 'rgba(255, 224, 102, ALPHA)');
-        chamberFx.triggerConfetti(28);
-        store.updateChamber({ nucleusFused: true, lastDropAt: performance.now() });
-        clearToast();
+      bindHoldToFuse(actionWrapEl.querySelector('#btn-tunnel-fuse'));
+    } else if (canSubmitDaily) {
+      const elGuess = getElementByProtons(chamber.protons);
+      actionWrapEl.innerHTML = `
+        <button type="button" class="fuse-action-btn" id="btn-submit-daily">
+          <span class="fuse-btn-label">🧪 Check ${elGuess ? `${elGuess.name} (#${elGuess.z})` : 'Guess'}!</span>
+        </button>
+      `;
+      actionWrapEl.querySelector('#btn-submit-daily')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        submitDailyGuess();
       });
     } else {
       actionWrapEl.innerHTML = '';
@@ -1186,36 +1677,67 @@ export function mountForgeView(container) {
       const stNow = store.getState();
       const coreNow = getCoreCodexCount(stNow.discovered);
       const bonusNow = (stNow.bonusElements || []).length;
-      const kickerText = cel.isSecret
-        ? `★ Pokédex Bonus Logged (${bonusNow} Bonus Elements)`
-        : cel.isNewCodex
-          ? `✓ Added to Codex (${coreNow}/${CORE_CODEX_IDS.length})`
-          : '✓ Forged & Verified!';
+      const secretCount = CODEX_CATALOG.filter((c) => c.secret && stNow.discovered.includes(c.id)).length;
+
+      // Fixed secret kicker bug: clearly distinguishes Bonus Elements Pokédex vs Bonus Quarks & Isotopes!
+      const kickerText =
+        cel.kindTag === 'daily'
+          ? `📅 Daily Mystery · Orbit ${store.getWeeklyOrbitStats().weekDays}/3`
+          : cel.kindTag === 'bonusElement'
+            ? `★ Element Pokédex (${bonusNow} Bonus Created)`
+            : cel.kindTag === 'secretTrophy'
+              ? `★ Bonus Trophy (${secretCount}/4 Found)`
+              : cel.isNewCodex
+                ? `✓ Added to Codex (${coreNow}/${CORE_CODEX_IDS.length})`
+                : '✓ Forged & Verified!';
+
+      const actionsHtml = cel.secondaryLabel
+        ? `<div class="celebration-actions-row">
+            <button type="button" class="${cel.action === 'keep' ? 'btn-cyan' : 'btn-primary'}" id="btn-celebration-primary">${cel.ctaLabel}</button>
+            <button type="button" class="btn-secondary" id="btn-celebration-secondary">${cel.secondaryLabel}</button>
+          </div>`
+        : `<button type="button" class="${cel.action === 'levelup' ? 'btn-cyan' : 'btn-primary'}" id="btn-celebration-continue">${cel.ctaLabel}</button>`;
 
       drawerEl.innerHTML = `
-        <div class="celebration-card ${cel.isSecret ? 'is-secret' : ''}" id="celebration-card">
+        <div class="celebration-card ${cel.kindTag !== 'core' ? 'is-secret' : ''}" id="celebration-card">
           <div class="celebration-header">
             <div class="celebration-badge" style="background:${badgeStyle.bg};">${cel.symbol}</div>
             <div class="celebration-meta">
               <div class="celebration-kicker">${kickerText}</div>
-              <h3 class="celebration-title">${cel.title}</h3>
+              <h3 class="celebration-title">${cel.cardSubTitle || cel.title}</h3>
             </div>
           </div>
           <p class="celebration-fact">${cel.fact}</p>
-          <button type="button" class="${cel.action === 'levelup' ? 'btn-cyan' : 'btn-primary'}" id="btn-celebration-continue">${cel.ctaLabel}</button>
+          ${actionsHtml}
         </div>
       `;
 
-      drawerEl.querySelector('#btn-celebration-continue')?.addEventListener('click', () => {
+      const primaryBtn =
+        drawerEl.querySelector('#btn-celebration-continue') ||
+        drawerEl.querySelector('#btn-celebration-primary');
+
+      primaryBtn?.addEventListener('click', async () => {
         soundEngine.playTap();
         const act = pendingCelebration?.action;
+
+        if (act === 'dailyShare' && pendingCelebration?.dailyResult) {
+          const text = buildDailyShareText(pendingCelebration.dailyResult, store.getWeeklyOrbitStats());
+          const res = await shareTextWithFallback(text);
+          primaryBtn.textContent = `✓ ${res}`;
+          return;
+        }
+
         pendingCelebration = null;
+        lastDrawerSignature = '';
         clearWinBanner();
         clearToast();
         displayedCoreCount = getCoreCodexCount(store.getState().discovered);
         displayedBonusCount = (store.getState().bonusElements || []).length;
 
-        if (act === 'levelup') {
+        if (act === 'keep') {
+          // Continuous Sandbox Evolution! Keep current atom in chamber and keep adding!
+          renderUI();
+        } else if (act === 'levelup') {
           chamberFx.triggerConfetti(72);
           openLevelUpModal(() => {
             store.advanceMission();
@@ -1226,147 +1748,253 @@ export function mountForgeView(container) {
           store.resetChamber();
         }
       });
+
+      drawerEl.querySelector('#btn-celebration-secondary')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        const act = pendingCelebration?.action;
+        pendingCelebration = null;
+        lastDrawerSignature = '';
+        clearWinBanner();
+        clearToast();
+        displayedCoreCount = getCoreCodexCount(store.getState().discovered);
+        displayedBonusCount = (store.getState().bonusElements || []).length;
+        if (act === 'dailyShare') {
+          store.setScreen('home');
+        } else {
+          store.resetChamber();
+        }
+      });
       return;
     }
 
-    const sandboxBarHtml =
-      playMode === 'sandbox'
-        ? `<div class="sandbox-tools-row" style="justify-content:space-between;width:100%;">
-            ${
-              mode === 'atom'
-                ? `<div class="batch-pill-group" role="group" aria-label="Tap multiplier">
-                    ${[1, 2, 4]
-                      .map(
-                        (n) =>
-                          `<button type="button" class="batch-btn ${batchStep === n ? 'is-active' : ''}" data-batch="${n}">×${n}</button>`
-                      )
-                      .join('')}
-                  </div>`
-                : '<span style="font-size:11px;font-weight:800;color:var(--ink-secondary);">Free Quark Sandbox</span>'
-            }
-            <button type="button" class="clear-chamber-btn" id="btn-switch-sandbox" style="padding:5px 11px;">
-              Switch to ${mode === 'quark' ? 'Elements Pokédex' : 'Quarks Lab'}
-            </button>
-          </div>`
-        : '';
+    // Determine drawer structure signature for Targeted In-Place DOM Patching (Wave 1 smoothness!)
+    const unlockedBricks = getUnlockedBricks(state);
+    const activeBrick = unlockedBricks.includes(state.activeBrick)
+      ? state.activeBrick
+      : unlockedBricks[0] || 'heliumBlock';
+    const showBrickTile =
+      playMode !== 'guided' ||
+      mission.unlockHeliumBlock ||
+      chamber.protons >= 3 ||
+      unlockedBricks.includes('heliumBlock');
 
-    if (mode === 'quark') {
-      const usedColors = new Set(chamber.quarks.map((q) => q.color));
-      const tiles = [PARTICLES.up, PARTICLES.down, PARTICLES.gluon];
-      const colorOptions = [
-        { code: 'R', label: 'Red' },
-        { code: 'G', label: 'Green' },
-        { code: 'B', label: 'Blue' },
-      ];
+    const drawerSig = [
+      playMode,
+      mode,
+      showBrickTile ? activeBrick : 'no-brick',
+      playMode !== 'guided' ? unlockedBricks.join(',') : '',
+    ].join('|');
 
-      drawerEl.innerHTML = `
-        ${sandboxBarHtml}
-        <div class="rgb-picker-panel">
-          <div class="rgb-picker-head">
-            <span><strong>Pick Color</strong> for Next Quark</span>
-            <span>Mix <strong>R + G + B = White</strong></span>
+    if (drawerSig !== lastDrawerSignature) {
+      drawerCleanups.forEach((fn) => fn());
+      drawerCleanups = [];
+      lastDrawerSignature = drawerSig;
+
+      const sandboxBarHtml =
+        playMode !== 'guided'
+          ? `<div class="sandbox-tools-row" style="justify-content:space-between;width:100%;">
+              ${
+                mode === 'atom'
+                  ? `<div style="display:flex;align-items:center;gap:5px;">
+                      <button type="button" class="eject-toggle-btn" id="btn-eject-toggle" aria-label="Remove particles mode">-1</button>
+                      <div class="batch-pill-group" role="group" aria-label="Tap multiplier">
+                        ${[1, 5, 10]
+                          .map((n) => `<button type="button" class="batch-btn" data-batch="${n}">×${n}</button>`)
+                          .join('')}
+                      </div>
+                    </div>`
+                  : '<span style="font-size:11px;font-weight:800;color:var(--ink-secondary);">Free Quark Sandbox</span>'
+              }
+              ${
+                playMode === 'sandbox'
+                  ? `<button type="button" class="clear-chamber-btn" id="btn-switch-sandbox" style="padding:5px 10px;">
+                      ${mode === 'quark' ? 'Elements Lab' : 'Quarks Lab'}
+                    </button>`
+                  : `<span style="font-size:10.5px;font-weight:800;color:var(--accent-gold);">Daily Forge</span>`
+              }
+            </div>`
+          : '';
+
+      const brickPickerHtml =
+        playMode !== 'guided' && mode === 'atom' && unlockedBricks.length > 1
+          ? `<div class="brick-picker-row" id="brick-picker-row">
+              ${unlockedBricks
+                .map((bk) => {
+                  const p = PARTICLES[bk];
+                  return `<button type="button" class="brick-chip ${bk === activeBrick ? 'is-active' : ''}" data-brick="${bk}">${p.symbol} ${p.chargeLabel}</button>`;
+                })
+                .join('')}
+            </div>`
+          : '';
+
+      if (mode === 'quark') {
+        const tiles = [PARTICLES.up, PARTICLES.down, PARTICLES.gluon];
+        const colorOptions = [
+          { code: 'R', label: 'Red' },
+          { code: 'G', label: 'Green' },
+          { code: 'B', label: 'Blue' },
+        ];
+        drawerEl.innerHTML = `
+          ${sandboxBarHtml}
+          <div class="rgb-picker-panel">
+            <div class="rgb-picker-head">
+              <span><strong>Pick Color</strong> for Next Quark</span>
+              <span>Mix <strong>R + G + B = White</strong></span>
+            </div>
+            <div class="rgb-picker-row">
+              ${colorOptions
+                .map(
+                  (c) => `
+                <button type="button" class="rgb-btn" data-color="${c.code}" aria-label="${c.label} color">
+                  <span class="dot"></span>
+                  <span class="rgb-lbl">${c.label}</span>
+                </button>`
+                )
+                .join('')}
+            </div>
           </div>
-          <div class="rgb-picker-row">
-            ${colorOptions
-              .map((c) => {
-                const isAct = chamber.selectedColor === c.code;
-                const isUsed = usedColors.has(c.code);
-                const isGuided = guide.targetColor === c.code;
-                return `
-                  <button type="button" class="rgb-btn ${isAct ? 'is-active' : ''} ${isUsed ? 'is-used' : ''} ${isGuided ? 'is-guided-color' : ''}" data-color="${c.code}" aria-label="${c.label} color">
-                    <span class="dot"></span>
-                    <span>${c.label}${isUsed ? ' ✓' : ''}</span>
-                  </button>
-                `;
-              })
+
+          <div class="drawer-grid">
+            ${tiles
+              .map(
+                (p) => `
+              <button type="button" class="particle-tile" data-kind="${p.kind}" aria-label="${p.name} ${p.chargeLabel}">
+                <span class="tile-tap-badge" style="display:none;">TAP!</span>
+                <span class="tile-orb is-${p.kind}">${p.symbol}</span>
+                <span class="tile-name">${p.name}</span>
+                <span class="tile-charge">${p.chargeLabel}</span>
+              </button>`
+              )
               .join('')}
           </div>
-        </div>
+        `;
 
-        <div class="drawer-grid">
-          ${tiles
-            .map((p) => {
-              const guided = guide.targetTile === p.kind;
-              return `
-                <button type="button" class="particle-tile ${guided ? 'is-guided-target' : ''}" data-kind="${p.kind}" aria-label="${p.name} ${p.chargeLabel}">
-                  ${guided ? '<span class="tile-tap-badge">TAP!</span>' : ''}
-                  <span class="tile-orb is-${p.kind}">${p.symbol}</span>
-                  <span class="tile-name">${p.name}</span>
-                  <span class="tile-charge">${p.chargeLabel}</span>
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
+        drawerEl.querySelectorAll('.rgb-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            soundEngine.playTap();
+            store.setSelectedColor(btn.getAttribute('data-color'));
+          });
+        });
+      } else {
+        const brickParticle = PARTICLES[activeBrick] || PARTICLES.heliumBlock;
+        const tiles = showBrickTile
+          ? [brickParticle, PARTICLES.proton, PARTICLES.neutron, PARTICLES.electron]
+          : [PARTICLES.proton, PARTICLES.neutron, PARTICLES.electron];
 
-      drawerEl.querySelectorAll('.rgb-btn').forEach((btn) => {
+        drawerEl.innerHTML = `
+          ${sandboxBarHtml}
+          ${brickPickerHtml}
+          <div class="drawer-grid ${showBrickTile ? 'is-four' : ''}">
+            ${tiles
+              .map(
+                (p) => `
+              <button type="button" class="particle-tile" data-kind="${p.kind}" aria-label="${p.name}">
+                <span class="tile-tap-badge" style="display:none;">TAP!</span>
+                <span class="tile-orb is-${p.kind}">${p.symbol}</span>
+                <span class="tile-name">${p.name}</span>
+                <span class="tile-charge">${p.chargeLabel}</span>
+              </button>`
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      drawerEl.querySelector('#btn-eject-toggle')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        store.toggleEjectMode();
+      });
+      drawerEl.querySelectorAll('.batch-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           soundEngine.playTap();
-          store.setSelectedColor(btn.getAttribute('data-color'));
+          store.setBatchStep(Number(btn.getAttribute('data-batch')));
         });
       });
-    } else {
-      const showHeliumBlock =
-        playMode === 'sandbox' ||
-        (playMode === 'guided' && (mission.unlockHeliumBlock || chamber.protons >= 3));
-      const stepLabel = playMode === 'sandbox' && batchStep > 1 ? ` ×${batchStep}` : '';
-      const tiles = showHeliumBlock
-        ? [PARTICLES.heliumBlock, PARTICLES.proton, PARTICLES.neutron, PARTICLES.electron]
-        : [PARTICLES.proton, PARTICLES.neutron, PARTICLES.electron];
+      drawerEl.querySelectorAll('.brick-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          soundEngine.playTap();
+          store.setActiveBrick(btn.getAttribute('data-brick'));
+        });
+      });
+      drawerEl.querySelector('#btn-switch-sandbox')?.addEventListener('click', () => {
+        soundEngine.playTap();
+        store.setSandboxTab(mode === 'quark' ? 'atom' : 'quark');
+      });
 
-      drawerEl.innerHTML = `
-        ${sandboxBarHtml}
-        <div class="drawer-grid ${showHeliumBlock ? 'is-four' : ''}">
-          ${tiles
-            .map((p) => {
-              const guided = guide.targetTile === p.kind;
-              const sub =
-                p.kind === 'heliumBlock' && stepLabel
-                  ? `+${2 * batchStep}p +${2 * batchStep}n`
-                  : `${p.chargeLabel}${stepLabel}`;
-              return `
-                <button type="button" class="particle-tile ${guided ? 'is-guided-target' : ''}" data-kind="${p.kind}" aria-label="${p.name} ${sub}">
-                  ${guided ? '<span class="tile-tap-badge">TAP!</span>' : ''}
-                  <span class="tile-orb is-${p.kind}">${p.symbol}</span>
-                  <span class="tile-name">${p.name}</span>
-                  <span class="tile-charge">${sub}</span>
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
+      drawerEl.querySelectorAll('.particle-tile').forEach((tile) => {
+        const kind = tile.getAttribute('data-kind');
+        const unbind = attachParticleControl(tile, {
+          onTap: () => handleParticleUse(kind),
+          onDragMove: (x, y) => {
+            const rect = canvasEl.getBoundingClientRect();
+            const inside = x >= rect.left - 12 && x <= rect.right + 12 && y >= rect.top - 12 && y <= rect.bottom + 12;
+            chamberFx.setDragHover(inside);
+          },
+          onDrop: (x, y) => {
+            chamberFx.setDragHover(false);
+            const rect = canvasEl.getBoundingClientRect();
+            const inside = x >= rect.left - 18 && x <= rect.right + 18 && y >= rect.top - 18 && y <= rect.bottom + 18;
+            if (!inside) return false;
+            return handleParticleUse(kind);
+          },
+        });
+        drawerCleanups.push(unbind);
+      });
     }
 
-    drawerEl.querySelectorAll('.batch-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        soundEngine.playTap();
-        store.setBatchStep(Number(btn.getAttribute('data-batch')));
+    // Targeted In-Place DOM Patching (zero animation stutter on tap!)
+    if (mode === 'quark') {
+      const usedColors = new Set(chamber.quarks.map((q) => q.color));
+      const colorNames = { R: 'Red', G: 'Green', B: 'Blue' };
+      drawerEl.querySelectorAll('.rgb-btn').forEach((btn) => {
+        const code = btn.getAttribute('data-color');
+        const isUsed = usedColors.has(code);
+        btn.classList.toggle('is-active', chamber.selectedColor === code);
+        btn.classList.toggle('is-used', isUsed);
+        btn.classList.toggle('is-guided-color', guide.targetColor === code);
+        const lbl = btn.querySelector('.rgb-lbl');
+        if (lbl) lbl.textContent = `${colorNames[code]}${isUsed ? ' ✓' : ''}`;
       });
-    });
-    drawerEl.querySelector('#btn-switch-sandbox')?.addEventListener('click', () => {
-      soundEngine.playTap();
-      store.setSandboxTab(mode === 'quark' ? 'atom' : 'quark');
-    });
+    } else {
+      const ejectBtn = drawerEl.querySelector('#btn-eject-toggle');
+      if (ejectBtn) {
+        ejectBtn.classList.toggle('is-ejecting', ejectMode);
+        ejectBtn.textContent = ejectMode ? '-1 ON' : '-1';
+      }
+      drawerEl.querySelectorAll('.batch-btn').forEach((btn) => {
+        const n = Number(btn.getAttribute('data-batch'));
+        btn.classList.toggle('is-active', !ejectMode && batchStep === n);
+      });
+    }
 
     drawerEl.querySelectorAll('.particle-tile').forEach((tile) => {
       const kind = tile.getAttribute('data-kind');
-      const unbind = attachParticleControl(tile, {
-        onTap: () => handleParticleUse(kind),
-        onDrop: (x, y) => {
-          const rect = canvasEl.getBoundingClientRect();
-          const inside = x >= rect.left - 18 && x <= rect.right + 18 && y >= rect.top - 18 && y <= rect.bottom + 18;
-          if (!inside) return false;
-          return handleParticleUse(kind);
-        },
-      });
-      drawerCleanups.push(unbind);
+      const p = PARTICLES[kind];
+      const guided = guide.targetTile === kind;
+      const isEject = playMode !== 'guided' && mode === 'atom' && ejectMode;
+      tile.classList.toggle('is-guided-target', guided);
+      tile.classList.toggle('is-eject-mode', isEject);
+      const badge = tile.querySelector('.tile-tap-badge');
+      if (badge) badge.style.display = guided ? '' : 'none';
+      const chargeEl = tile.querySelector('.tile-charge');
+      if (chargeEl && p) {
+        if (isEject) {
+          chargeEl.textContent = p.category === 'brick' ? `-${p.protons * batchStep}p -${p.neutrons * batchStep}n` : `-${batchStep}`;
+        } else if (playMode !== 'guided' && batchStep > 1) {
+          chargeEl.textContent =
+            p.category === 'brick'
+              ? `+${p.protons * batchStep}p +${p.neutrons * batchStep}n`
+              : `${p.chargeLabel} ×${batchStep}`;
+        } else {
+          chargeEl.textContent = p.chargeLabel;
+        }
+      }
     });
   }
 
   container.querySelector('#btn-forge-back')?.addEventListener('click', () => {
     soundEngine.playTap();
+    stopFuseHold();
     clearWinBanner();
     store.setScreen('home');
   });
@@ -1391,6 +2019,7 @@ export function mountForgeView(container) {
 
   return () => {
     window.clearTimeout(toastTimer);
+    stopFuseHold();
     clearWinBanner();
     activeFlights.forEach((fn) => fn());
     activeFlights = [];

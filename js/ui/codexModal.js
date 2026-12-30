@@ -6,10 +6,12 @@ import {
   LEVEL2_CORE_IDS,
   PHYSICS_TOOLTIPS,
   POKEDEX_BONUS_Z_LIST,
+  POKEDEX_SETS,
   getCoreCodexCount,
   getElementByProtons,
   getLevel1Count,
   getLevel2Count,
+  getOwnedElementZSet,
 } from '../data/physicsData.js';
 import { store } from '../state/store.js';
 import { soundEngine } from '../audio/soundEngine.js';
@@ -33,6 +35,60 @@ export function renderCodexPillInner(coreCount, totalSlots = CORE_CODEX_IDS.leng
   const pct = Math.min(100, Math.round((coreCount / Math.max(1, totalSlots)) * 100));
   const bonusTag = bonusCount > 0 ? `<span class="codex-bonus-plus">+${bonusCount}</span>` : '';
   return `<span>Codex</span><span class="codex-mini-bar" aria-hidden="true"><span class="codex-mini-fill" style="width:${pct}%;"></span></span><span>${coreCount}/${totalSlots}</span>${bonusTag}`;
+}
+
+export function buildDailyShareText(result, orbitStats) {
+  const grid = (result.attempts || [])
+    .map((a) => {
+      if (a.verdict === 'exact') return '🟢✨';
+      const arrow = a.verdict === 'low' ? '⬆️' : '⬇️';
+      const dot = a.shellMatch ? '🟡' : '🔵';
+      return `${dot}${arrow}`;
+    })
+    .join(' ');
+  const triesStr = result.solved ? `${result.tries}/5` : 'X/5';
+  const shareUrl =
+    typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.href)
+      ? window.location.origin + window.location.pathname
+      : 'https://ayudh1.github.io/quantum-forge-preview/';
+  return [
+    `Quantum Forge Daily #${result.puzzleNumber} ⚛️ ${triesStr}`,
+    grid,
+    `⚡ ${result.elapsedSec || 12}s | 🌟 ${orbitStats.weekDays}/${orbitStats.weekGoal} Weekly Orbit`,
+    shareUrl,
+  ].join('\n');
+}
+
+export async function shareTextWithFallback(text) {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Quantum Forge Daily', text });
+      return 'Shared!';
+    }
+  } catch {
+    // Fall back to clipboard
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return 'Copied to clipboard!';
+    }
+  } catch {
+    // Final fallback textarea copy
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } catch {
+    // Ignore
+  }
+  ta.remove();
+  return 'Copied to clipboard!';
 }
 
 export function openPhysicsTooltip(topicKey) {
@@ -119,7 +175,9 @@ export function openCodexModal() {
   const state = store.getState();
   const discovered = state.discovered;
   const bonusElements = state.bonusElements || [];
+  const starForged = state.starForged || [];
   const bonusMap = new Map(bonusElements.map((b) => [b.z, b]));
+  const ownedZ = getOwnedElementZSet(state);
 
   const l1Count = getLevel1Count(discovered);
   const l2Count = getLevel2Count(discovered);
@@ -132,145 +190,13 @@ export function openCodexModal() {
   const secretItems = CODEX_CATALOG.filter((e) => e.secret);
   const secretsFound = secretItems.filter((e) => discovered.includes(e.id)).length;
 
-  // Build Pokédex slot list: all 15 remaining 2-8-8 elements (#3..#18 except #6) + any #19..#118 elements discovered!
   const extraHighZ = bonusElements.filter((b) => b.z > 18).map((b) => b.z);
   const pokedexZList = [...POKEDEX_BONUS_Z_LIST, ...extraHighZ];
 
   let selectedKey =
-    (bonusElements[bonusElements.length - 1] && `bonus:${bonusElements[bonusElements.length - 1].z}`) ||
+    (bonusElements[bonusElements.length - 1] && `el:${bonusElements[bonusElements.length - 1].z}`) ||
     [...l1Items, ...l2Items, ...secretItems].find((e) => discovered.includes(e.id))?.id ||
-    null;
-
-  function renderCard(entry) {
-    const unlocked = discovered.includes(entry.id);
-    const orbBg = unlocked ? (DISCOVERY_STYLES[entry.id]?.bg || 'var(--accent-gold)') : '';
-    return `
-      <button
-        type="button"
-        class="codex-item ${unlocked ? (entry.secret ? 'is-secret' : '') : 'is-locked'} ${entry.id === 'carbon' ? 'is-featured' : ''}"
-        data-entry-key="${entry.id}"
-        ${unlocked ? '' : 'disabled'}
-      >
-        <div class="codex-head">
-          <span class="codex-orb" style="${unlocked ? `background:${orbBg};` : ''}">${unlocked ? entry.symbol : '?'}</span>
-          <span class="codex-charge">${unlocked ? entry.charge : entry.secret ? 'Bonus' : 'Empty'}</span>
-        </div>
-        <h4 class="codex-name">${unlocked ? entry.name : entry.secret ? 'Hidden Bonus' : 'Forge to Unlock'}</h4>
-        <p class="codex-recipe">${unlocked ? entry.recipe : entry.secret ? 'Experiment in Sandbox to discover.' : `Level ${entry.level} Codex slot.`}</p>
-      </button>
-    `;
-  }
-
-  function renderPokedexSlot(z) {
-    const el = getElementByProtons(z);
-    if (!el) return '';
-    const found = bonusMap.get(z);
-    if (found) {
-      return `
-        <button type="button" class="codex-item is-secret" data-entry-key="bonus:${z}">
-          <div class="codex-head">
-            <span class="codex-orb" style="background:${el.bg};">${el.symbol}</span>
-            <span class="codex-charge">#${z}</span>
-          </div>
-          <h4 class="codex-name">${el.name}</h4>
-          <p class="codex-recipe">${found.shellsText} e⁻</p>
-        </button>
-      `;
-    }
-    return `
-      <button type="button" class="codex-item is-locked" disabled>
-        <div class="codex-head">
-          <span class="codex-orb">?</span>
-          <span class="codex-charge">#${z}</span>
-        </div>
-        <h4 class="codex-name">???</h4>
-        <p class="codex-recipe">${z}p⁺ · ~${el.typicalNeutrons}n⁰</p>
-      </button>
-    `;
-  }
-
-  function getDetailHtml() {
-    if (!selectedKey) return '';
-    if (selectedKey.startsWith('bonus:')) {
-      const z = Number(selectedKey.slice(6));
-      const found = bonusMap.get(z);
-      const el = getElementByProtons(z);
-      if (found && el) {
-        return `<div class="codex-detail-drawer" id="codex-detail-drawer"><strong>#${z} ${el.name} (${found.massSymbol}):</strong> ${el.fact}<br><span style="color:var(--accent-gold);font-weight:800;">Recipe: ${found.recipe}</span></div>`;
-      }
-      return '';
-    }
-    const entry = CODEX_CATALOG.find((e) => e.id === selectedKey);
-    if (!entry) return '';
-    return `<div class="codex-detail-drawer" id="codex-detail-drawer"><strong>${entry.name} (${entry.symbol}):</strong> ${entry.detail}</div>`;
-  }
-
-  function renderModalContent() {
-    modalRoot.innerHTML = `
-      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="codex-modal-title" id="codex-dialog">
-        <div class="sheet-kicker">Universe Codex · Element Pokédex</div>
-        <h3 id="codex-modal-title">${allComplete ? 'Story Complete · Fill Your Pokédex!' : 'Collect Elements Like a Pokédex'}</h3>
-
-        <div class="codex-unlock-banner ${allComplete ? 'is-complete' : ''}">
-          <div class="codex-unlock-top">
-            <strong>${allComplete ? '★ Story Core Filled (7/7)' : l1Count < LEVEL1_CORE_IDS.length ? 'Level 1 Progress' : 'Level 2 Progress'}</strong>
-            <span>${totalCore}/${CORE_CODEX_IDS.length} Story · +${bonusElements.length} Bonus</span>
-          </div>
-          <div class="codex-progress-track">
-            <div class="codex-progress-fill" style="width:${totalPct}%;"></div>
-          </div>
-          <p class="codex-unlock-sub">
-            ${
-              bonusElements.length > 0
-                ? `Awesome! You've discovered ${bonusElements.length} bonus element${bonusElements.length === 1 ? '' : 's'} beyond the main levels. Keep forging any element (#1 to #118) in Level 2 or Sandbox!`
-                : 'Build Protons, Neutrons, and Story Elements to level up, OR craft ANY extra element (#3 Lithium to #118 Oganesson) to grow your Pokédex!'
-            }
-          </p>
-        </div>
-
-        ${getDetailHtml()}
-
-        <div class="codex-section-title">
-          <span>Level 1 · Building Blocks</span>
-          <span>${l1Count}/${LEVEL1_CORE_IDS.length}</span>
-        </div>
-        <div class="codex-grid">${l1Items.map(renderCard).join('')}</div>
-
-        <div class="codex-section-title">
-          <span>Level 2 · Story Elements</span>
-          <span>${l2Count}/${LEVEL2_CORE_IDS.length}</span>
-        </div>
-        <div class="codex-grid">${l2Items.map(renderCard).join('')}</div>
-
-        <div class="codex-section-title">
-          <span>Bonus Elements Pokédex (2 · 8 · 8 &amp; Beyond)</span>
-          <span>${bonusElements.length} Created</span>
-        </div>
-        <div class="codex-grid is-pokedex" id="pokedex-bonus-grid">${pokedexZList.map(renderPokedexSlot).join('')}</div>
-
-        <div class="codex-section-title">
-          <span>Bonus Quarks &amp; Isotopes</span>
-          <span>${secretsFound}/${secretItems.length}</span>
-        </div>
-        <div class="codex-grid">${secretItems.map(renderCard).join('')}</div>
-
-        <button type="button" class="btn-primary" id="btn-close-codex">Back to Forge</button>
-      </div>
-    `;
-
-    modalRoot.querySelectorAll('.codex-item:not(.is-locked)').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        soundEngine.playTap();
-        selectedKey = btn.getAttribute('data-entry-key');
-        renderModalContent();
-      });
-    });
-
-    modalRoot.querySelector('#btn-close-codex')?.addEventListener('click', () => {
-      soundEngine.playTap();
-      close();
-    });
-  }
+    'el:8';
 
   const close = () => {
     modalRoot.classList.remove('is-open');
@@ -278,9 +204,206 @@ export function openCodexModal() {
     modalRoot.innerHTML = '';
   };
 
+  function renderStoryCard(entry) {
+    const unlocked = discovered.includes(entry.id);
+    const isStar = starForged.includes(entry.id);
+    const orbBg = unlocked ? (DISCOVERY_STYLES[entry.id]?.bg || 'var(--accent-gold)') : '';
+    return `
+      <button
+        type="button"
+        class="codex-item ${unlocked ? (entry.secret ? 'is-secret' : '') : 'is-locked'} ${isStar ? 'is-star-forged' : ''} ${entry.id === 'carbon' ? 'is-featured' : ''} ${selectedKey === entry.id ? 'is-selected' : ''}"
+        data-entry-key="${entry.id}"
+        ${unlocked ? '' : 'disabled'}
+      >
+        <div class="codex-head">
+          <span class="codex-orb" style="${unlocked ? `background:${orbBg};` : ''}">${unlocked ? entry.symbol : '?'}</span>
+          <span class="codex-charge">${isStar ? '★ Star' : unlocked ? entry.charge : entry.secret ? 'Bonus' : 'Empty'}</span>
+        </div>
+        <h4 class="codex-name">${unlocked ? entry.name : entry.secret ? 'Hidden Bonus' : 'Forge to Unlock'}</h4>
+        <p class="codex-recipe">${unlocked ? entry.recipe : entry.secret ? 'Experiment in Sandbox to discover.' : `Level ${entry.level} Codex slot.`}</p>
+      </button>
+    `;
+  }
+
+  function renderElementTile(z, compact = true) {
+    const el = getElementByProtons(z);
+    if (!el) return '';
+    const unlocked = ownedZ.has(z);
+    const found = bonusMap.get(z);
+    const isStar = starForged.includes(`el-${z}`) || (z === 6 && starForged.includes('carbon'));
+    const key = `el:${z}`;
+
+    if (unlocked) {
+      const isoCount = found?.isotopes?.length || 1;
+      const subText = found ? `${found.shellsText} e⁻${isoCount > 1 ? ` · ${isoCount} iso` : ''}` : `Element #${z}`;
+      return `
+        <button type="button" class="codex-item is-secret ${isStar ? 'is-star-forged' : ''} ${selectedKey === key ? 'is-selected' : ''}" data-entry-key="${key}">
+          <div class="codex-head">
+            <span class="codex-orb" style="background:${el.bg};">${el.symbol}</span>
+            <span class="codex-charge">${isStar ? '★' : `#${z}`}</span>
+          </div>
+          <h4 class="codex-name">${el.name}</h4>
+          ${compact ? `<p class="codex-recipe">${subText}</p>` : ''}
+        </button>
+      `;
+    }
+    // Locked Pokédex card: clickable curiosity silhouette (NO spoiled p/n recipe!)
+    return `
+      <button type="button" class="codex-item is-locked-clickable ${selectedKey === key ? 'is-selected' : ''}" data-entry-key="${key}">
+        <div class="codex-head">
+          <span class="codex-orb">?</span>
+          <span class="codex-charge">#${z}</span>
+        </div>
+        <h4 class="codex-name">Mystery #${z}</h4>
+        ${compact ? '<p class="codex-recipe">Tap for riddle</p>' : ''}
+      </button>
+    `;
+  }
+
+  function renderSetsHtml() {
+    return POKEDEX_SETS.map((set) => {
+      const have = set.zList.filter((z) => ownedZ.has(z)).length;
+      const total = set.zList.length;
+      const complete = have >= total;
+      const pct = Math.round((have / total) * 100);
+      return `
+        <div class="pokedex-set-card ${complete ? 'is-complete' : ''}">
+          <div class="pokedex-set-head">
+            <span>${complete ? '★ ' : ''}${set.title}</span>
+            <span style="color:${complete ? 'var(--accent-mint)' : 'var(--accent-gold)'};">${have}/${total}</span>
+          </div>
+          <div class="codex-progress-track" style="height:6px;">
+            <div class="codex-progress-fill ${complete ? 'is-cyan' : ''}" style="width:${pct}%;"></div>
+          </div>
+          <div class="pokedex-set-reward">${complete ? '✓ Unlocked: ' : 'Reward: '}${set.rewardLabel}</div>
+          <div class="pokedex-set-slots">${set.zList.map((z) => renderElementTile(z, false)).join('')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function buildDetailContent(key) {
+    if (!key) return '';
+    if (key.startsWith('el:')) {
+      const z = Number(key.slice(3));
+      const el = getElementByProtons(z);
+      if (!el) return '';
+      const unlocked = ownedZ.has(z);
+      const found = bonusMap.get(z);
+      if (unlocked) {
+        const isoList = found?.isotopes?.length ? ` · Isotopes: ${found.isotopes.join(', ')}` : '';
+        return `
+          <strong>#${z} ${el.name} (${el.symbol}):</strong> ${el.fact}
+          <div style="margin-top:5px;color:var(--accent-gold);font-weight:800;">
+            ${found ? `Recipe: ${found.recipe}${isoList}` : `Core Element #${z} unlocked!`}
+          </div>
+        `;
+      }
+      const isPinned = store.getState().pinnedBountyZ === z;
+      return `
+        <strong>Mystery Element #${z} (Locked Riddle):</strong> "${el.riddle}"
+        <button type="button" class="bounty-pin-btn" id="btn-pin-bounty" data-pin-z="${z}">
+          ${isPinned ? `🎯 Pinned! Jump to Sandbox to Forge #${z} →` : `🎯 Pin #${z} as Bounty & Hunt in Sandbox →`}
+        </button>
+      `;
+    }
+    const entry = CODEX_CATALOG.find((e) => e.id === key);
+    if (!entry) return '';
+    const isStar = starForged.includes(entry.id);
+    return `
+      <strong>${entry.name} (${entry.symbol})${isStar ? ' · ★ Star-Forged' : ''}:</strong> ${entry.detail}
+    `;
+  }
+
+  function updateDetailInPlace() {
+    const drawer = modalRoot.querySelector('#codex-detail-drawer');
+    if (drawer) {
+      drawer.innerHTML = buildDetailContent(selectedKey);
+      drawer.querySelector('#btn-pin-bounty')?.addEventListener('click', (e) => {
+        soundEngine.playTap();
+        const z = Number(e.currentTarget.getAttribute('data-pin-z'));
+        close();
+        store.startSandbox('atom', z);
+      });
+    }
+    modalRoot.querySelectorAll('[data-entry-key]').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.getAttribute('data-entry-key') === selectedKey);
+    });
+  }
+
   modalRoot.setAttribute('aria-hidden', 'false');
   modalRoot.classList.add('is-open');
-  renderModalContent();
+  modalRoot.innerHTML = `
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="codex-modal-title" id="codex-dialog">
+      <div class="sheet-kicker">Universe Codex · Element Pokédex</div>
+      <h3 id="codex-modal-title">${allComplete ? 'Complete Sets to Unlock Star Bricks!' : 'Collect Elements Like a Pokédex'}</h3>
+
+      <div class="codex-unlock-banner ${allComplete ? 'is-complete' : ''}">
+        <div class="codex-unlock-top">
+          <strong>${allComplete ? '★ Story Core Filled (7/7)' : l1Count < LEVEL1_CORE_IDS.length ? 'Level 1 Progress' : 'Level 2 Progress'}</strong>
+          <span>${ownedZ.size}/118 Elements · ★ ${starForged.length}</span>
+        </div>
+        <div class="codex-progress-track">
+          <div class="codex-progress-fill" style="width:${totalPct}%;"></div>
+        </div>
+        <p class="codex-unlock-sub">
+          Tap any glowing card for its fact, or tap any <strong>Mystery ?</strong> silhouette to read its riddle and pin it as a Sandbox Bounty!
+        </p>
+      </div>
+
+      <div class="codex-detail-drawer" id="codex-detail-drawer"></div>
+
+      <div class="codex-section-title">
+        <span>Pokédex Element Sets (Unlock Fusion Bricks!)</span>
+        <span>6 Sets</span>
+      </div>
+      ${renderSetsHtml()}
+
+      <div class="codex-section-title">
+        <span>Level 1 · Building Blocks</span>
+        <span>${l1Count}/${LEVEL1_CORE_IDS.length}</span>
+      </div>
+      <div class="codex-grid">${l1Items.map(renderStoryCard).join('')}</div>
+
+      <div class="codex-section-title">
+        <span>Level 2 · Story Elements</span>
+        <span>${l2Count}/${LEVEL2_CORE_IDS.length}</span>
+      </div>
+      <div class="codex-grid">${l2Items.map(renderStoryCard).join('')}</div>
+
+      <div class="codex-section-title">
+        <span>2 · 8 · 8 &amp; Beyond Pokédex Grid</span>
+        <span>${bonusElements.length} Bonus Created</span>
+      </div>
+      <div class="codex-grid is-pokedex" id="pokedex-bonus-grid">${pokedexZList.map((z) => renderElementTile(z, true)).join('')}</div>
+
+      <div class="codex-section-title">
+        <span>Bonus Quarks &amp; Isotopes</span>
+        <span>${secretsFound}/${secretItems.length}</span>
+      </div>
+      <div class="codex-grid">${secretItems.map(renderStoryCard).join('')}</div>
+
+      <button type="button" class="btn-primary" id="btn-close-codex">Back to Forge</button>
+    </div>
+  `;
+
+  // In-place detail drawer updates (preserves scroll position smoothly!)
+  modalRoot.querySelectorAll('[data-entry-key]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      soundEngine.playTap();
+      selectedKey = btn.getAttribute('data-entry-key');
+      updateDetailInPlace();
+    });
+  });
+
+  modalRoot.querySelector('#btn-close-codex')?.addEventListener('click', () => {
+    soundEngine.playTap();
+    close();
+  });
+
+  updateDetailInPlace();
+
   modalRoot.onclick = (e) => {
     if (e.target === modalRoot) close();
   };
@@ -289,14 +412,12 @@ export function openCodexModal() {
 export function openRoadmapPreview(level) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
-  const l2Done = getLevel2Count(store.getState().discovered) >= LEVEL2_CORE_IDS.length;
-  const unlockedLevel3 = level.number === '03' && l2Done;
 
   modalRoot.setAttribute('aria-hidden', 'false');
   modalRoot.classList.add('is-open');
   modalRoot.innerHTML = `
     <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="roadmap-preview-title">
-      <div class="sheet-kicker">${level.tag} · ${unlockedLevel3 ? 'Unlocked · Coming Soon' : 'Fill Level 2 Codex to Unlock'}</div>
+      <div class="sheet-kicker">Level ${level.number} · ${level.tag}</div>
       <h3 id="roadmap-preview-title">${level.title}</h3>
       <p>${level.previewBody}</p>
       <div class="sheet-callout">${level.previewMechanic}</div>

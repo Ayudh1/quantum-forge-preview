@@ -1,6 +1,7 @@
-import { MISSIONS } from '../data/physicsData.js';
+import { MISSIONS, getDailyPuzzleForDate, getUtcDateKey } from '../data/physicsData.js';
 
-const STORAGE_KEY = 'qf_progress_v2';
+const STORAGE_KEY = 'qf_progress_v3';
+const LEGACY_KEY = 'qf_progress_v2';
 const STORAGE_MUTE = 'qf_muted_v1';
 
 function loadJson(key, fallback) {
@@ -30,6 +31,8 @@ function createFreshChamber() {
     lastDropAt: 0,
     lastElectronAt: 0,
     nucleusFused: false,
+    fusedAt: 0,
+    usedTripleAlpha: false,
     selectedColor: 'R',
     forgedFlash: null,
   };
@@ -37,20 +40,35 @@ function createFreshChamber() {
 
 class ForgeStore {
   constructor() {
-    const saved = loadJson(STORAGE_KEY, {
-      discovered: [],
-      bonusElements: [],
-      bestAccuracy: 0,
-      completions: 0,
-    });
+    const saved =
+      loadJson(STORAGE_KEY, null) ||
+      loadJson(LEGACY_KEY, {
+        discovered: [],
+        bonusElements: [],
+        bestAccuracy: 0,
+        completions: 0,
+      });
+
     this.state = {
       screen: 'home', // home | play | report
-      playMode: 'guided', // guided | sandbox
+      playMode: 'guided', // guided | sandbox | daily
       sandboxTab: 'quark', // quark | atom
-      batchStep: 1, // 1 | 2 | 4 quick-add multiplier for crafting heavier Pokédex elements
+      batchStep: 1, // 1 | 5 | 10
+      ejectMode: false, // true => tapping removes particles (-1)
+      activeBrick: 'heliumBlock', // selected Stellar Core Brick in Sandbox
+      hintEnabled: false, // opt-in ? Hint toggle for non-onboarding quests
+      missionUsedHint: false,
+      missionMistakes: 0,
+      pinnedBountyZ: saved.pinnedBountyZ || null,
       muted: Boolean(loadJson(STORAGE_MUTE, false)),
       discovered: Array.isArray(saved.discovered) ? saved.discovered : [],
       bonusElements: Array.isArray(saved.bonusElements) ? saved.bonusElements : [],
+      starForged: Array.isArray(saved.starForged) ? saved.starForged : [],
+      activeDates: Array.isArray(saved.activeDates) ? saved.activeDates : [],
+      dailyResults: saved.dailyResults && typeof saved.dailyResults === 'object' ? saved.dailyResults : {},
+      dailyDateKey: getUtcDateKey(0),
+      dailyAttempts: [], // [{ z, name, symbol, verdict: 'high'|'low'|'exact', shellMatch: boolean }]
+      dailyStartedAt: 0,
       bestAccuracy: saved.bestAccuracy || 0,
       completions: saved.completions || 0,
       missionIndex: 0,
@@ -77,9 +95,36 @@ class ForgeStore {
     saveJson(STORAGE_KEY, {
       discovered: this.state.discovered,
       bonusElements: this.state.bonusElements,
+      starForged: this.state.starForged,
+      activeDates: this.state.activeDates,
+      dailyResults: this.state.dailyResults,
+      pinnedBountyZ: this.state.pinnedBountyZ,
       bestAccuracy: this.state.bestAccuracy,
       completions: this.state.completions,
     });
+  }
+
+  recordActiveToday() {
+    const today = getUtcDateKey(0);
+    if (this.state.activeDates.includes(today)) return;
+    this.state = {
+      ...this.state,
+      activeDates: [...this.state.activeDates, today],
+    };
+    this.persistProgress();
+  }
+
+  getWeeklyOrbitStats() {
+    const dates = new Set(this.state.activeDates || []);
+    let weekDays = 0;
+    for (let i = 0; i < 7; i += 1) {
+      if (dates.has(getUtcDateKey(-i))) weekDays += 1;
+    }
+    return {
+      weekDays,
+      weekGoal: 3,
+      totalLabDays: dates.size,
+    };
   }
 
   setScreen(screen) {
@@ -95,8 +140,35 @@ class ForgeStore {
     return muted;
   }
 
+  toggleHint() {
+    const next = !this.state.hintEnabled;
+    this.state = {
+      ...this.state,
+      hintEnabled: next,
+      missionUsedHint: this.state.missionUsedHint || next,
+    };
+    this.emit();
+    return next;
+  }
+
   setBatchStep(step) {
-    this.state = { ...this.state, batchStep: step };
+    this.state = { ...this.state, batchStep: step, ejectMode: false };
+    this.emit();
+  }
+
+  toggleEjectMode() {
+    this.state = { ...this.state, ejectMode: !this.state.ejectMode };
+    this.emit();
+  }
+
+  setActiveBrick(brickKind) {
+    this.state = { ...this.state, activeBrick: brickKind };
+    this.emit();
+  }
+
+  setPinnedBounty(z) {
+    this.state = { ...this.state, pinnedBountyZ: z || null };
+    this.persistProgress();
     this.emit();
   }
 
@@ -107,6 +179,10 @@ class ForgeStore {
       screen: 'play',
       playMode: 'guided',
       batchStep: 1,
+      ejectMode: false,
+      hintEnabled: false,
+      missionUsedHint: false,
+      missionMistakes: 0,
       missionIndex: startIdx >= 0 ? startIdx : 0,
       mistakes: 0,
       chamber: createFreshChamber(),
@@ -118,16 +194,70 @@ class ForgeStore {
     this.startLevel(1);
   }
 
-  startSandbox(tab = 'quark') {
+  startSandbox(tab = 'atom', bountyZ = undefined) {
     this.state = {
       ...this.state,
       screen: 'play',
       playMode: 'sandbox',
       sandboxTab: tab,
       batchStep: 1,
+      ejectMode: false,
+      hintEnabled: false,
+      pinnedBountyZ: bountyZ !== undefined ? bountyZ : this.state.pinnedBountyZ,
+      chamber: createFreshChamber(),
+    };
+    if (bountyZ !== undefined) this.persistProgress();
+    this.emit();
+  }
+
+  startDaily(dateKey = getUtcDateKey(0)) {
+    const prev = this.state.dailyResults[dateKey];
+    this.state = {
+      ...this.state,
+      screen: 'play',
+      playMode: 'daily',
+      dailyDateKey: dateKey,
+      dailyAttempts: prev?.attempts ? [...prev.attempts] : [],
+      dailyStartedAt: Date.now(),
+      batchStep: 1,
+      ejectMode: false,
+      hintEnabled: false,
       chamber: createFreshChamber(),
     };
     this.emit();
+  }
+
+  recordDailyAttempt(attempt, solved = false) {
+    const dateKey = this.state.dailyDateKey;
+    const puzzle = getDailyPuzzleForDate(dateKey);
+    const attempts = [...this.state.dailyAttempts, attempt];
+    const finished = solved || attempts.length >= 5;
+    const elapsedSec = Math.max(1, Math.round((Date.now() - (this.state.dailyStartedAt || Date.now())) / 1000));
+
+    let nextResults = this.state.dailyResults;
+    if (finished) {
+      nextResults = {
+        ...this.state.dailyResults,
+        [dateKey]: {
+          puzzleNumber: puzzle.puzzleNumber,
+          z: puzzle.z,
+          solved,
+          tries: attempts.length,
+          elapsedSec,
+          attempts,
+        },
+      };
+    }
+
+    this.state = {
+      ...this.state,
+      dailyAttempts: attempts,
+      dailyResults: nextResults,
+    };
+    if (solved) this.recordActiveToday();
+    this.persistProgress();
+    this.emit();
+    return { attempts, finished, solved, elapsedSec };
   }
 
   setSandboxTab(tab) {
@@ -135,6 +265,7 @@ class ForgeStore {
       ...this.state,
       sandboxTab: tab,
       batchStep: 1,
+      ejectMode: false,
       chamber: createFreshChamber(),
     };
     this.emit();
@@ -151,6 +282,7 @@ class ForgeStore {
   resetChamber() {
     this.state = {
       ...this.state,
+      ejectMode: false,
       chamber: createFreshChamber(),
     };
     this.emit();
@@ -166,8 +298,23 @@ class ForgeStore {
 
   recordMistake() {
     if (this.state.playMode !== 'guided') return;
-    this.state = { ...this.state, mistakes: this.state.mistakes + 1 };
+    this.state = {
+      ...this.state,
+      mistakes: this.state.mistakes + 1,
+      missionMistakes: this.state.missionMistakes + 1,
+    };
     this.emit();
+  }
+
+  markStarForged(id) {
+    if (!id || this.state.starForged.includes(id)) return false;
+    this.state = {
+      ...this.state,
+      starForged: [...this.state.starForged, id],
+    };
+    this.persistProgress();
+    this.emit();
+    return true;
   }
 
   unlockDiscovery(id) {
@@ -176,21 +323,41 @@ class ForgeStore {
       ...this.state,
       discovered: [...this.state.discovered, id],
     };
+    this.recordActiveToday();
     this.persistProgress();
     this.emit();
     return true;
   }
 
   /**
-   * Adds any newly created Bonus Element (#3 Li through #118 Og) to the user's Element Pokédex!
+   * Adds newly created Bonus Elements (#3 Li through #118 Og) AND tracks distinct isotopes!
    */
   unlockBonusElement(entry) {
-    if (!entry || !entry.id) return false;
-    const existing = this.state.bonusElements.find((b) => b.id === entry.id);
-    if (existing) {
-      // Update mass number / recipe if they forged a new isotope of this element
-      return false;
+    if (!entry || !entry.id) return { isNewElement: false, isNewIsotope: false };
+    const idx = this.state.bonusElements.findIndex((b) => b.id === entry.id);
+
+    if (idx >= 0) {
+      const existing = this.state.bonusElements[idx];
+      const existingIsos = Array.isArray(existing.isotopes)
+        ? existing.isotopes
+        : [existing.massSymbol];
+      if (existingIsos.includes(entry.massSymbol)) {
+        return { isNewElement: false, isNewIsotope: false };
+      }
+      const updated = {
+        ...existing,
+        isotopes: [...existingIsos, entry.massSymbol],
+      };
+      const nextList = [...this.state.bonusElements];
+      nextList[idx] = updated;
+      this.state = { ...this.state, bonusElements: nextList };
+      if (entry.iconicIsotope) this.markStarForged(entry.id);
+      this.recordActiveToday();
+      this.persistProgress();
+      this.emit();
+      return { isNewElement: false, isNewIsotope: true };
     }
+
     const clean = {
       id: entry.id,
       z: entry.z,
@@ -204,14 +371,19 @@ class ForgeStore {
       shellsText: entry.shellsText,
       recipe: entry.recipe,
       detail: entry.detail,
+      isotopes: [entry.massSymbol],
     };
+    const clearPinned = this.state.pinnedBountyZ === entry.z ? null : this.state.pinnedBountyZ;
     this.state = {
       ...this.state,
+      pinnedBountyZ: clearPinned,
       bonusElements: [...this.state.bonusElements, clean].sort((a, b) => a.z - b.z),
     };
+    if (entry.iconicIsotope) this.markStarForged(entry.id);
+    this.recordActiveToday();
     this.persistProgress();
     this.emit();
-    return true;
+    return { isNewElement: true, isNewIsotope: true };
   }
 
   advanceMission() {
@@ -232,6 +404,10 @@ class ForgeStore {
     this.state = {
       ...this.state,
       missionIndex: nextIndex,
+      hintEnabled: false,
+      missionUsedHint: false,
+      missionMistakes: 0,
+      ejectMode: false,
       chamber: createFreshChamber(),
     };
     this.emit();
