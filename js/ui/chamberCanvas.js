@@ -52,10 +52,10 @@ export function mountChamberCanvas(canvas) {
     });
   }
 
-  const shell1Field = buildCloudField(110, 0.34, 0.98, 1);
-  const shell2Field = buildCloudField(180, 0.64, 0.99, 200);
-  const shell3Field = buildCloudField(180, 0.76, 1.0, 500);
-  const shell4Field = buildCloudField(90, 0.98, 1.12, 800);
+  const shell1Field = buildCloudField(115, 0.87, 1.03, 1);
+  const shell2Field = buildCloudField(175, 0.9, 1.03, 200);
+  const shell3Field = buildCloudField(185, 0.92, 1.03, 500);
+  const shell4Field = buildCloudField(95, 0.98, 1.05, 800);
 
   const starMotes = Array.from({ length: 34 }, (_, i) => ({
     angle: (i / 34) * Math.PI * 2,
@@ -376,9 +376,10 @@ export function mountChamberCanvas(canvas) {
 
   function drawQuantumElectronClouds(cx, cy, maxR, chamber, now) {
     const shells = getShellDistribution(chamber.electrons);
-    const r1 = Math.min(maxR * 0.5, 56);
-    const r2 = Math.min(maxR * 0.78, 86);
-    const r3 = Math.min(maxR * 1.04, 114);
+    // Push clouds to the very outer perimeter so the massive empty void around the tiny nucleus is unmistakable!
+    const r1 = maxR * 0.74;
+    const r2 = maxR * 0.87;
+    const r3 = maxR * 0.99;
 
     const ringSpecs = [
       { r: r1, cap: 2, filled: shells.s1, rgb: '72, 229, 255', label: '2' },
@@ -388,14 +389,14 @@ export function mountChamberCanvas(canvas) {
 
     if (shells.s4 > 0) {
       const fillRatio = Math.min(1, shells.s4 / 12);
-      const r4 = r3 + 16;
-      const g4 = ctx.createRadialGradient(cx, cy, r3 * 0.9, cx, cy, r4 + 12);
+      const r4 = r3 + 8;
+      const g4 = ctx.createRadialGradient(cx, cy, r3 * 0.94, cx, cy, r4 + 10);
       g4.addColorStop(0, 'rgba(255, 217, 61, 0)');
-      g4.addColorStop(0.55, `rgba(255, 217, 61, ${(0.12 + fillRatio * 0.16).toFixed(3)})`);
+      g4.addColorStop(0.55, `rgba(255, 217, 61, ${(0.14 + fillRatio * 0.16).toFixed(3)})`);
       g4.addColorStop(1, 'rgba(255, 217, 61, 0)');
       ctx.fillStyle = g4;
       ctx.beginPath();
-      ctx.arc(cx, cy, r4 + 12, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r4 + 10, 0, Math.PI * 2);
       ctx.fill();
 
       const activeDots = Math.min(shell4Field.length, Math.max(18, shells.s4 * 12));
@@ -406,7 +407,7 @@ export function mountChamberCanvas(canvas) {
         const dist = r3 * pt.radiusFrac;
         const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.004 + pt.phase) * pt.jitterAmp;
         const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.004 + pt.phase) * pt.jitterAmp;
-        ctx.fillStyle = `rgba(255, 229, 102, ${(flicker * 0.78).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255, 229, 102, ${(flicker * 0.8).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, pt.size, 0, Math.PI * 2);
         ctx.fill();
@@ -415,18 +416,18 @@ export function mountChamberCanvas(canvas) {
 
     if (shells.s3 > 0) {
       const f3 = shells.s3 / 8;
-      const breath = 1 + Math.sin(now * 0.0028) * 0.03;
-      const g3 = ctx.createRadialGradient(cx, cy, r2 * 0.88, cx, cy, r3 * 1.1 * breath);
+      const breath = 1 + Math.sin(now * 0.0028) * 0.018;
+      const g3 = ctx.createRadialGradient(cx, cy, r3 * 0.88, cx, cy, r3 * 1.07 * breath);
       g3.addColorStop(0, 'rgba(62, 240, 165, 0)');
-      g3.addColorStop(0.52, `rgba(62, 240, 165, ${(0.09 + f3 * 0.22).toFixed(3)})`);
+      g3.addColorStop(0.52, `rgba(62, 240, 165, ${(0.1 + f3 * 0.24).toFixed(3)})`);
       g3.addColorStop(0.84, `rgba(62, 240, 165, ${(0.05 + f3 * 0.14).toFixed(3)})`);
       g3.addColorStop(1, 'rgba(62, 240, 165, 0)');
       ctx.fillStyle = g3;
       ctx.beginPath();
-      ctx.arc(cx, cy, r3 * 1.1 * breath, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r3 * 1.07 * breath, 0, Math.PI * 2);
       ctx.fill();
 
-      const activeDots = Math.round(24 + f3 * (shell3Field.length - 24));
+      const activeDots = Math.round(28 + f3 * (shell3Field.length - 28));
       for (let i = 0; i < activeDots; i += 1) {
         const pt = shell3Field[i];
         const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.2);
@@ -434,7 +435,7 @@ export function mountChamberCanvas(canvas) {
         const dist = r3 * pt.radiusFrac;
         const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0038 + pt.phase) * pt.jitterAmp;
         const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0042 + pt.phase) * pt.jitterAmp;
-        ctx.fillStyle = `rgba(116, 255, 200, ${(flicker * (0.42 + f3 * 0.45)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(116, 255, 200, ${(flicker * (0.44 + f3 * 0.45)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, pt.size * (0.85 + flicker * 0.45), 0, Math.PI * 2);
         ctx.fill();
@@ -443,18 +444,18 @@ export function mountChamberCanvas(canvas) {
 
     if (shells.s2 > 0) {
       const f2 = shells.s2 / 8;
-      const breath = 1 + Math.sin(now * 0.0032 + 1.1) * 0.03;
-      const g2 = ctx.createRadialGradient(cx, cy, r1 * 0.85, cx, cy, r2 * 1.12 * breath);
+      const breath = 1 + Math.sin(now * 0.0032 + 1.1) * 0.018;
+      const g2 = ctx.createRadialGradient(cx, cy, r2 * 0.86, cx, cy, r2 * 1.08 * breath);
       g2.addColorStop(0, 'rgba(199, 125, 255, 0)');
-      g2.addColorStop(0.5, `rgba(199, 125, 255, ${(0.1 + f2 * 0.24).toFixed(3)})`);
+      g2.addColorStop(0.5, `rgba(199, 125, 255, ${(0.11 + f2 * 0.25).toFixed(3)})`);
       g2.addColorStop(0.84, `rgba(167, 139, 250, ${(0.06 + f2 * 0.14).toFixed(3)})`);
       g2.addColorStop(1, 'rgba(199, 125, 255, 0)');
       ctx.fillStyle = g2;
       ctx.beginPath();
-      ctx.arc(cx, cy, r2 * 1.12 * breath, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r2 * 1.08 * breath, 0, Math.PI * 2);
       ctx.fill();
 
-      const activeDots = Math.round(24 + f2 * (shell2Field.length - 24));
+      const activeDots = Math.round(28 + f2 * (shell2Field.length - 28));
       for (let i = 0; i < activeDots; i += 1) {
         const pt = shell2Field[i];
         const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.1);
@@ -462,7 +463,7 @@ export function mountChamberCanvas(canvas) {
         const dist = r2 * pt.radiusFrac;
         const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0041 + pt.phase) * pt.jitterAmp;
         const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0037 + pt.phase) * pt.jitterAmp;
-        ctx.fillStyle = `rgba(224, 178, 255, ${(flicker * (0.45 + f2 * 0.45)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(224, 178, 255, ${(flicker * (0.46 + f2 * 0.45)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, pt.size * (0.85 + flicker * 0.45), 0, Math.PI * 2);
         ctx.fill();
@@ -471,17 +472,19 @@ export function mountChamberCanvas(canvas) {
 
     if (shells.s1 > 0) {
       const f1 = shells.s1 / 2;
-      const breath = 1 + Math.sin(now * 0.0036 + 2.2) * 0.035;
-      const g1 = ctx.createRadialGradient(cx, cy, 8, cx, cy, r1 * 1.16 * breath);
-      g1.addColorStop(0, `rgba(72, 229, 255, ${(0.22 + f1 * 0.2).toFixed(3)})`);
-      g1.addColorStop(0.58, `rgba(72, 229, 255, ${(0.12 + f1 * 0.18).toFixed(3)})`);
+      const breath = 1 + Math.sin(now * 0.0036 + 2.2) * 0.02;
+      // Hollow inner gradient: 0% opacity across the vast empty space around the nucleus!
+      const g1 = ctx.createRadialGradient(cx, cy, r1 * 0.8, cx, cy, r1 * 1.09 * breath);
+      g1.addColorStop(0, 'rgba(72, 229, 255, 0)');
+      g1.addColorStop(0.55, `rgba(72, 229, 255, ${(0.14 + f1 * 0.24).toFixed(3)})`);
+      g1.addColorStop(0.84, `rgba(72, 229, 255, ${(0.06 + f1 * 0.12).toFixed(3)})`);
       g1.addColorStop(1, 'rgba(72, 229, 255, 0)');
       ctx.fillStyle = g1;
       ctx.beginPath();
-      ctx.arc(cx, cy, r1 * 1.16 * breath, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r1 * 1.09 * breath, 0, Math.PI * 2);
       ctx.fill();
 
-      const activeDots = Math.round(45 + f1 * (shell1Field.length - 45));
+      const activeDots = Math.round(48 + f1 * (shell1Field.length - 48));
       for (let i = 0; i < activeDots; i += 1) {
         const pt = shell1Field[i];
         const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.0);
@@ -489,7 +492,7 @@ export function mountChamberCanvas(canvas) {
         const dist = r1 * pt.radiusFrac;
         const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0046 + pt.phase) * pt.jitterAmp;
         const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0044 + pt.phase) * pt.jitterAmp;
-        ctx.fillStyle = `rgba(145, 244, 255, ${(flicker * (0.48 + f1 * 0.44)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(145, 244, 255, ${(flicker * (0.5 + f1 * 0.44)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, pt.size * (0.85 + flicker * 0.5), 0, Math.PI * 2);
         ctx.fill();
@@ -498,9 +501,9 @@ export function mountChamberCanvas(canvas) {
 
     if (chamber.lastElectronAt && now - chamber.lastElectronAt < 480) {
       const t = (now - chamber.lastElectronAt) / 480;
-      const targetShellR = shells.s4 > 0 ? r3 + 12 : shells.s3 > 0 ? r3 : shells.s2 > 0 ? r2 : r1;
+      const targetShellR = shells.s4 > 0 ? r3 + 8 : shells.s3 > 0 ? r3 : shells.s2 > 0 ? r2 : r1;
       const targetRgb = shells.s4 > 0 ? '255, 217, 61' : shells.s3 > 0 ? '62, 240, 165' : shells.s2 > 0 ? '199, 125, 255' : '72, 229, 255';
-      const rippleR = targetShellR * (0.72 + t * 0.36);
+      const rippleR = targetShellR * (0.84 + t * 0.22);
       ctx.beginPath();
       ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${targetRgb}, ${((1 - t) * 0.85).toFixed(3)})`;
@@ -515,8 +518,8 @@ export function mountChamberCanvas(canvas) {
       ctx.beginPath();
       ctx.arc(cx, cy, spec.r, 0, Math.PI * 2);
       ctx.setLineDash(isFull ? [] : [4, 5]);
-      ctx.strokeStyle = `rgba(${spec.rgb}, ${isFull ? 0.55 : isActive ? 0.38 : 0.17})`;
-      ctx.lineWidth = isFull ? 1.8 : 1.15;
+      ctx.strokeStyle = `rgba(${spec.rgb}, ${isFull ? 0.55 : isActive ? 0.38 : 0.16})`;
+      ctx.lineWidth = isFull ? 1.8 : 1.1;
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -524,17 +527,27 @@ export function mountChamberCanvas(canvas) {
       const ly = cy + Math.sin(-0.74) * spec.r;
       ctx.fillStyle = isActive ? 'rgba(18, 14, 52, 0.92)' : 'rgba(18, 14, 52, 0.72)';
       ctx.beginPath();
-      ctx.arc(lx, ly, 8.5, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 8.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = `rgba(${spec.rgb}, ${isActive ? 0.75 : 0.32})`;
       ctx.lineWidth = 1.1;
       ctx.stroke();
 
       ctx.fillStyle = isActive ? `rgba(${spec.rgb}, 1)` : 'rgba(182, 198, 255, 0.58)';
-      ctx.font = '900 8.5px SF Mono, ui-monospace, monospace';
+      ctx.font = '900 8.2px SF Mono, ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(spec.label, lx, ly + 0.5);
+    }
+
+    // Subtle scientific emptiness cue inside the dark vacuum gap once electrons appear!
+    if (chamber.electrons > 0 && r1 >= 72) {
+      const voidY = cy + r1 * 0.52;
+      ctx.fillStyle = 'rgba(182, 198, 255, 0.42)';
+      ctx.font = '800 9px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('99.9999% empty space', cx, voidY);
     }
     ctx.restore();
   }
@@ -545,7 +558,7 @@ export function mountChamberCanvas(canvas) {
     if (totalNucleons === 0 && chamber.electrons === 0) {
       drawQuantumElectronClouds(cx, cy, maxR, chamber, now);
 
-      const pulseR = 36 + Math.sin(now * 0.003) * 3;
+      const pulseR = 32 + Math.sin(now * 0.003) * 2.5;
       ctx.beginPath();
       ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
       ctx.setLineDash([6, 5]);
@@ -586,36 +599,48 @@ export function mountChamberCanvas(canvas) {
     const fuseAge = chamber.fusedAt ? Math.min(1, (now - chamber.fusedAt) / 360) : 1;
     const implosionEase = chamber.nucleusFused ? 1 - Math.pow(1 - fuseAge, 3) : 0;
 
-    const baseR =
+    // Keep nucleons readable while repelling, then collapse into a tiny dense pinpoint nucleus once fused!
+    const repelR =
       interleaved.length <= 4
-        ? 14.5
+        ? 11
         : interleaved.length <= 14
-          ? 10.2
+          ? 7.8
           : interleaved.length <= 32
-            ? 7.2
-            : 5.8;
+            ? 5.6
+            : 4.5;
+    const fusedR =
+      interleaved.length === 1
+        ? 6.2
+        : interleaved.length <= 4
+          ? 4.8
+          : interleaved.length <= 14
+            ? 3.6
+            : interleaved.length <= 32
+              ? 2.7
+              : 2.2;
+    const baseR = repelling ? repelR : repelR + (fusedR - repelR) * implosionEase;
 
     const dropBounce = chamber.lastDropAt ? Math.min(1, (now - chamber.lastDropAt) / 260) : 1;
     const popScale = dropBounce < 1 ? 0.92 + 0.12 * Math.sin(dropBounce * Math.PI) : 1;
 
     // While Holding-to-Fuse (fusionCharge 0..1), nucleons visibly compress inward against tension!
-    const squeezeFactor = repelling ? 1 - fusionCharge * 0.68 : 1;
+    const squeezeFactor = repelling ? 1 - fusionCharge * 0.72 : 1;
 
     const coords = interleaved.map((n, i) => {
       if (interleaved.length === 1) {
         return { ...n, x: cx, y: cy };
       }
-      const spreadBase = Math.min(maxR * 0.36, interleaved.length <= 4 ? 28 : 34);
+      const spreadBase = Math.min(maxR * 0.28, interleaved.length <= 4 ? 22 : 28);
       const repAng = (i / interleaved.length) * Math.PI * 2 + now * (0.0007 + fusionCharge * 0.0025);
       const repRing = (i % 2 === 0 ? spreadBase : spreadBase * 0.54) * squeezeFactor;
-      const wobbleAmp = unstableWobble ? 4.8 : 2.2 + fusionCharge * 3.2;
+      const wobbleAmp = unstableWobble ? 4.2 : 1.9 + fusionCharge * 2.8;
       const jitX = Math.sin(now * (unstableWobble ? 0.036 : 0.022) + i * 2.1) * wobbleAmp;
       const jitY = Math.cos(now * (unstableWobble ? 0.038 : 0.024) + i * 1.7) * wobbleAmp;
       const repX = cx + Math.cos(repAng) * repRing + jitX;
       const repY = cy + Math.sin(repAng) * repRing + jitY;
 
-      // Packed fused raspberry coordinates
-      const dist = i === 0 ? 0 : Math.sqrt(i) * (baseR * 0.88);
+      // Ultra-compact fused pinpoint nucleus cluster at the dead center
+      const dist = i === 0 ? 0 : Math.sqrt(i) * (fusedR * 0.86);
       const ang = i * 2.3999632 + now * 0.00045;
       const fusedX = cx + Math.cos(ang) * dist;
       const fusedY = cy + Math.sin(ang) * dist;
@@ -623,7 +648,7 @@ export function mountChamberCanvas(canvas) {
       if (repelling) {
         return { ...n, x: repX, y: repY };
       }
-      // Smooth implosion lerp from repelling -> fused!
+      // Smooth implosion lerp from repelling -> tiny fused nucleus!
       return {
         ...n,
         x: repX + (fusedX - repX) * implosionEase,
@@ -633,8 +658,8 @@ export function mountChamberCanvas(canvas) {
 
     // Unstable neutron-balance warning halo (gentle amber pulse!)
     if (unstableWobble) {
-      const warnR = 46 + Math.sin(now * 0.015) * 4;
-      const warnGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, warnR);
+      const warnR = 38 + Math.sin(now * 0.015) * 4;
+      const warnGrad = ctx.createRadialGradient(cx, cy, 6, cx, cy, warnR);
       warnGrad.addColorStop(0, 'rgba(255, 117, 148, 0.28)');
       warnGrad.addColorStop(1, 'rgba(255, 117, 148, 0)');
       ctx.fillStyle = warnGrad;
@@ -645,26 +670,26 @@ export function mountChamberCanvas(canvas) {
 
     // Hold-to-Fuse Golden Sweet-Spot Compression Ring!
     if (repelling && fusionCharge > 0.02) {
-      const outerRingR = Math.max(22, 62 * (1 - fusionCharge * 0.56));
+      const outerRingR = Math.max(18, 54 * (1 - fusionCharge * 0.58));
       const inSweetSpot = fusionCharge >= 0.72;
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
       ctx.strokeStyle = inSweetSpot ? 'rgba(62, 240, 165, 0.95)' : 'rgba(255, 217, 61, 0.52)';
-      ctx.lineWidth = inSweetSpot ? 3.5 : 2;
+      ctx.lineWidth = inSweetSpot ? 3.2 : 2;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(cx, cy, outerRingR, 0, Math.PI * 2);
       ctx.strokeStyle = inSweetSpot ? '#3ef0a5' : '#ffe566';
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       ctx.stroke();
 
       if (inSweetSpot) {
         ctx.fillStyle = '#3ef0a5';
         ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚡ RELEASE FOR PERFECT FUSION!', cx, cy - 42);
+        ctx.fillText('⚡ RELEASE FOR PERFECT FUSION!', cx, cy - 36);
       }
       ctx.restore();
     }
@@ -677,10 +702,10 @@ export function mountChamberCanvas(canvas) {
         const b = protonCoords[(i + 1) % maxArcs];
         if (a && b && a !== b) drawRepulsionArc(a.x, a.y, b.x, b.y, now, 1 + fusionCharge * 1.4);
       }
-    } else if (totalNucleons >= 2) {
-      const glowR = totalNucleons <= 4 ? 36 : 42;
-      const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
-      coreGlow.addColorStop(0, 'rgba(255, 224, 102, 0.44)');
+    } else if (totalNucleons >= 1) {
+      const glowR = totalNucleons <= 4 ? 18 : 24;
+      const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
+      coreGlow.addColorStop(0, 'rgba(255, 224, 102, 0.52)');
       coreGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
       ctx.fillStyle = coreGlow;
       ctx.beginPath();
@@ -696,7 +721,7 @@ export function mountChamberCanvas(canvas) {
         baseR * popScale,
         isP ? '#ff6b6b' : '#a5b4fc',
         'rgba(255, 255, 255, 0.84)',
-        baseR >= 9 ? (isP ? 'p⁺' : 'n⁰') : '',
+        baseR >= 8.5 ? (isP ? 'p⁺' : 'n⁰') : '',
         '',
         isP ? '#2b060a' : '#11143b'
       );
@@ -797,8 +822,8 @@ export function mountChamberCanvas(canvas) {
     const cy = celebratingMode ? Math.max(74, (h - 92) / 2) : h / 2 + 8;
     lastCx = cx;
     lastCy = cy;
-    const usableH = celebratingMode ? Math.max(110, h - 108) : Math.max(130, h - 86);
-    const maxR = Math.min(w * (celebratingMode ? 0.38 : 0.44), usableH * 0.47);
+    const usableH = celebratingMode ? Math.max(114, h - 104) : Math.max(138, h - 72);
+    const maxR = Math.min(w * (celebratingMode ? 0.42 : 0.47), usableH * 0.48);
 
     drawCosmicStage(cx, cy, maxR, now);
 

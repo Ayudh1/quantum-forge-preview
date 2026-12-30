@@ -649,8 +649,8 @@ export const PHYSICS_TOOLTIPS = {
   },
   charge_atom: {
     kicker: 'Quick Guide · 2 · 8 · 8 Electron Clouds',
-    title: 'Why Electrons Form Fuzzy Clouds (Not Orbiting Balls)',
-    body: 'Real electrons do not circle like tiny planets! They spread out as a shimmering quantum cloud of probability around the center. Each cloud shell has a strict capacity: 2 in the Inner Cloud, 8 in the 2nd Cloud, and 8 in the 3rd Cloud (2 · 8 · 8).',
+    title: 'Vast Empty Space & Fuzzy Electron Clouds',
+    body: 'Real atoms are 99.9999% empty space! If the Nucleus were a tiny marble on a football pitch, the Electron Cloud would shimmer way out in the stadium stands. Each shell holds a strict max: 2 in the 1st Cloud, 8 in the 2nd, and 8 in the 3rd (2 · 8 · 8).',
     formula: 'Shell 1: max 2  |  Shell 2: max 8  |  Shell 3: max 8',
     tip: 'Expect 1 Electron for every Proton to balance your atom to Charge 0!',
   },
