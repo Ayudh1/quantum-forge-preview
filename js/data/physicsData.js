@@ -77,9 +77,180 @@ export const DISCOVERY_STYLES = {
   carbon14: { bg: 'linear-gradient(155deg, #b8f2e6, #5e60ce)', spark: '#80ed99' },
 };
 
+// Complete 118-element Periodic Table (Z = 1..118) for unlimited Pokédex crafting!
+const RAW_PERIODIC_TABLE = [
+  'H|Hydrogen|0', 'He|Helium|2', 'Li|Lithium|4', 'Be|Beryllium|5', 'B|Boron|6', 'C|Carbon|6',
+  'N|Nitrogen|7', 'O|Oxygen|8', 'F|Fluorine|10', 'Ne|Neon|10', 'Na|Sodium|12', 'Mg|Magnesium|12',
+  'Al|Aluminum|14', 'Si|Silicon|14', 'P|Phosphorus|16', 'S|Sulfur|16', 'Cl|Chlorine|18', 'Ar|Argon|22',
+  'K|Potassium|20', 'Ca|Calcium|20', 'Sc|Scandium|24', 'Ti|Titanium|26', 'V|Vanadium|28', 'Cr|Chromium|28',
+  'Mn|Manganese|30', 'Fe|Iron|30', 'Co|Cobalt|32', 'Ni|Nickel|31', 'Cu|Copper|35', 'Zn|Zinc|35',
+  'Ga|Gallium|39', 'Ge|Germanium|41', 'As|Arsenic|42', 'Se|Selenium|45', 'Br|Bromine|45', 'Kr|Krypton|48',
+  'Rb|Rubidium|48', 'Sr|Strontium|50', 'Y|Yttrium|50', 'Zr|Zirconium|51', 'Nb|Niobium|52', 'Mo|Molybdenum|54',
+  'Tc|Technetium|55', 'Ru|Ruthenium|57', 'Rh|Rhodium|58', 'Pd|Palladium|60', 'Ag|Silver|61', 'Cd|Cadmium|64',
+  'In|Indium|66', 'Sn|Tin|69', 'Sb|Antimony|71', 'Te|Tellurium|76', 'I|Iodine|74', 'Xe|Xenon|77',
+  'Cs|Cesium|78', 'Ba|Barium|81', 'La|Lanthanum|82', 'Ce|Cerium|82', 'Pr|Praseodymium|82', 'Nd|Neodymium|84',
+  'Pm|Promethium|84', 'Sm|Samarium|88', 'Eu|Europium|89', 'Gd|Gadolinium|93', 'Tb|Terbium|94', 'Dy|Dysprosium|97',
+  'Ho|Holmium|98', 'Er|Erbium|99', 'Tm|Thulium|100', 'Yb|Ytterbium|103', 'Lu|Lutetium|104', 'Hf|Hafnium|106',
+  'Ta|Tantalum|108', 'W|Tungsten|110', 'Re|Rhenium|111', 'Os|Osmium|114', 'Ir|Iridium|115', 'Pt|Platinum|117',
+  'Au|Gold|118', 'Hg|Mercury|121', 'Tl|Thallium|123', 'Pb|Lead|125', 'Bi|Bismuth|126', 'Po|Polonium|125',
+  'At|Astatine|125', 'Rn|Radon|136', 'Fr|Francium|136', 'Ra|Radium|138', 'Ac|Actinium|138', 'Th|Thorium|142',
+  'Pa|Protactinium|140', 'U|Uranium|146', 'Np|Neptunium|144', 'Pu|Plutonium|150', 'Am|Americium|148', 'Cm|Curium|151',
+  'Bk|Berkelium|150', 'Cf|Californium|153', 'Es|Einsteinium|153', 'Fm|Fermium|157', 'Md|Mendelevium|157', 'No|Nobelium|157',
+  'Lr|Lawrencium|159', 'Rf|Rutherfordium|163', 'Db|Dubnium|163', 'Sg|Seaborgium|165', 'Bh|Bohrium|163', 'Hs|Hassium|169',
+  'Mt|Meitnerium|169', 'Ds|Darmstadtium|171', 'Rg|Roentgenium|171', 'Cn|Copernicium|173', 'Nh|Nihonium|173', 'Fl|Flerovium|175',
+  'Mc|Moscovium|175', 'Lv|Livermorium|177', 'Ts|Tennessine|177', 'Og|Oganesson|176',
+];
+
+const ELEMENT_FACTS = {
+  3: 'The lightest metal on Earth! Lithium opens the 2nd electron cloud (2, 1) and powers modern phone and EV batteries.',
+  4: 'Super stiff, feather-light space metal! NASA uses Beryllium mirrors inside the James Webb Space Telescope.',
+  5: 'Hard as rock! Boron strengthens bulletproof fiberglass, heat-proof lab glass, and green fireworks.',
+  7: 'Makes up 78% of the air you breathe right now! Nitrogen holds 5 electrons in its 2nd cloud (2, 5).',
+  8: 'Breath of life! Oxygen has 6 electrons in its 2nd cloud (2, 6), making it eager to grab Hydrogen and form Water!',
+  9: 'The most reactive element of all! Fluorine is just 1 electron shy of a full 2nd cloud (2, 7) and protects tooth enamel.',
+  10: 'Bright city glow! Neon completely seals its 2nd electron cloud (2, 8), making it ultra-calm until electricity lights it fiery orange-red.',
+  11: 'Opens the brand-new 3rd electron cloud (2, 8, 1)! Sodium pairs with Chlorine to create everyday table salt.',
+  12: 'Dazzling white sparkler! Magnesium sits right at the heart of plant chlorophyll so leaves can drink sunlight.',
+  13: 'Earth\'s most abundant metal! Lightweight Aluminum builds airplanes, soda cans, and shiny spacecraft hulls.',
+  14: 'The brain of every computer and smartphone! Silicon shares 4 outer electrons in its 3rd cloud (2, 8, 4), just like Carbon.',
+  15: 'Glows in the dark and builds your DNA backbone! Phosphorus stores energy inside every living cell.',
+  16: 'Bright yellow volcano crystal! Sulfur gives hot springs their famous smell and helps build proteins.',
+  17: 'Just 1 electron shy of sealing the 3rd cloud (2, 8, 7)! Chlorine keeps swimming pools clean and teams with Sodium to make salt.',
+  18: 'Seals the entire 2 · 8 · 8 cloud system! Argon makes up nearly 1% of Earth\'s air and glows cool electric violet in plasma lamps.',
+  19: 'Banana power! Potassium sends tiny electrical signals down your nerves so your muscles can move.',
+  20: 'Bone and seashell builder! Calcium keeps skeletons strong and forms white chalk cliffs.',
+  26: 'Heart of our planet and your blood! Iron carries oxygen in red blood cells and is the heaviest core forged inside regular stars.',
+  29: 'Electric highway! Copper carries power through homes, phones, and green statues like the Statue of Liberty.',
+  47: 'The best reflector and electrical conductor of any metal! Silver shines in mirrors and solar panels.',
+  79: 'Forged in colliding neutron stars! Gold never rusts and is so soft a single gram can stretch into a 2-kilometer wire.',
+  92: 'Heavy atomic powerhouse! Uranium packs 92 Protons into a huge nucleus that powers nuclear reactors.',
+};
+
+const BONUS_GRADIENTS = [
+  { bg: 'linear-gradient(155deg, #ff9ebb, #ff4d79)', spark: '#ff7aa2' },
+  { bg: 'linear-gradient(155deg, #74f2ce, #1fb896)', spark: '#56e8c0' },
+  { bg: 'linear-gradient(155deg, #8ec5ff, #3b82f6)', spark: '#73b3ff' },
+  { bg: 'linear-gradient(155deg, #ffe380, #f59e0b)', spark: '#ffd24d' },
+  { bg: 'linear-gradient(155deg, #d8b4fe, #9333ea)', spark: '#c084fc' },
+  { bg: 'linear-gradient(155deg, #99f6e4, #0d9488)', spark: '#5eead4' },
+];
+
+export const PERIODIC_ELEMENTS = RAW_PERIODIC_TABLE.map((row, idx) => {
+  const [symbol, name, typNStr] = row.split('|');
+  const z = idx + 1;
+  const typicalNeutrons = Number(typNStr);
+  const style = BONUS_GRADIENTS[idx % BONUS_GRADIENTS.length];
+  return {
+    z,
+    id: `el-${z}`,
+    symbol,
+    name,
+    typicalNeutrons,
+    bg: style.bg,
+    spark: style.spark,
+    fact:
+      ELEMENT_FACTS[z] ||
+      `Element #${z} (${name}) has ${z} Protons in its core and ${z} Electrons filling its quantum cloud shells!`,
+  };
+});
+
+export function getElementByProtons(z) {
+  if (z < 1 || z > PERIODIC_ELEMENTS.length) return null;
+  return PERIODIC_ELEMENTS[z - 1];
+}
+
+/**
+ * Exact 2 · 8 · 8 electron cloud distribution (plus 4th outer valence shell for Z > 18).
+ */
+export function getShellDistribution(electrons) {
+  const e = Math.max(0, electrons);
+  const s1 = Math.min(2, e);
+  const s2 = Math.min(8, Math.max(0, e - 2));
+  const s3 = Math.min(8, Math.max(0, e - 10));
+  const s4 = Math.max(0, e - 18);
+  return { s1, s2, s3, s4, total: e };
+}
+
+/**
+ * Realistic neutron glue window so players learn why heavier nuclei need Neutrons,
+ * while staying forgiving enough for fun experimentation across Elements 1..118.
+ */
+export function getNucleusStability(protons, neutrons) {
+  if (protons <= 0) return { ok: false, minN: 0, maxN: 0 };
+  if (protons === 1) return { ok: neutrons >= 0 && neutrons <= 2, minN: 0, maxN: 2 };
+  if (protons === 2) return { ok: neutrons >= 1 && neutrons <= 4, minN: 1, maxN: 4 };
+  const el = getElementByProtons(protons);
+  const typical = el ? el.typicalNeutrons : Math.round(protons * 1.25);
+  const minN = Math.max(protons - 2, Math.floor(typical * 0.72));
+  const maxN = Math.max(protons + 4, Math.ceil(typical * 1.45) + 2);
+  return {
+    ok: neutrons >= minN && neutrons <= maxN,
+    minN,
+    maxN,
+    typical,
+  };
+}
+
+/**
+ * Recognizes Story Elements, Special Isotopes, AND ANY Bonus Element (#3 Li through #118 Og)!
+ */
+export function identifyForgedAtom(protons, neutrons, electrons, isFused) {
+  if (protons <= 0 || electrons !== protons) return null;
+  if (protons >= 2 && !isFused) return null;
+
+  // Story Level 2 elements & signature isotopes
+  if (protons === 1 && neutrons === 0) return { kind: 'core', id: 'hydrogen', symbol: '¹H', name: 'Hydrogen-1', z: 1 };
+  if (protons === 1 && neutrons === 1) return { kind: 'core', id: 'deuterium', symbol: '²H', name: 'Deuterium (H-2)', z: 1 };
+  if (protons === 1 && neutrons === 2) return { kind: 'core', id: 'tritium', symbol: '³H', name: 'Tritium (H-3)', z: 1 };
+  if (protons === 2 && neutrons === 2) return { kind: 'core', id: 'helium', symbol: '⁴He', name: 'Helium-4', z: 2 };
+  if (protons === 6 && neutrons === 6) return { kind: 'core', id: 'carbon', symbol: '¹²C', name: 'Carbon-12', z: 6 };
+
+  // Special named bonus isotopes
+  if (protons === 2 && neutrons === 1) return { kind: 'secret', id: 'helium3', symbol: '³He', name: 'Helium-3', z: 2 };
+  if (protons === 6 && neutrons === 8) return { kind: 'secret', id: 'carbon14', symbol: '¹⁴C', name: 'Carbon-14', z: 6 };
+
+  // Unlimited Bonus Pokédex Elements (Element #3 Lithium through #118 Oganesson, plus any extra stable isotopes!)
+  const el = getElementByProtons(protons);
+  if (!el) return null;
+  const stab = getNucleusStability(protons, neutrons);
+  if (!stab.ok) return null;
+
+  const mass = protons + neutrons;
+  const shells = getShellDistribution(electrons);
+  const shellStr =
+    shells.s4 > 0
+      ? `${shells.s1} · ${shells.s2} · ${shells.s3} · ${shells.s4}`
+      : shells.s3 > 0
+        ? `${shells.s1} · ${shells.s2} · ${shells.s3}`
+        : shells.s2 > 0
+          ? `${shells.s1} · ${shells.s2}`
+          : `${shells.s1}`;
+
+  return {
+    kind: 'bonusElement',
+    id: `el-${protons}`,
+    z: protons,
+    symbol: el.symbol,
+    massSymbol: `${mass}${el.symbol}`,
+    name: el.name,
+    massNumber: mass,
+    protons,
+    neutrons,
+    electrons,
+    shellsText: shellStr,
+    recipe: `${protons}p⁺ + ${neutrons}n⁰ + ${electrons}e⁻ (${shellStr})`,
+    detail: el.fact,
+    bg: el.bg,
+    spark: el.spark,
+  };
+}
+
 export const LEVEL1_CORE_IDS = ['proton', 'neutron'];
 export const LEVEL2_CORE_IDS = ['hydrogen', 'deuterium', 'tritium', 'helium', 'carbon'];
 export const CORE_CODEX_IDS = [...LEVEL1_CORE_IDS, ...LEVEL2_CORE_IDS];
+
+// Showcase 2-8-8 Pokédex bonus slots (#3..#18 excluding #6 Carbon which is in Level 2 Core)
+export const POKEDEX_BONUS_Z_LIST = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
 export const CODEX_CATALOG = [
   {
@@ -107,17 +278,19 @@ export const CODEX_CATALOG = [
   {
     id: 'hydrogen',
     level: 2,
+    z: 1,
     symbol: '¹H',
     name: 'Hydrogen-1',
     shortName: 'H-1',
     charge: '0',
-    recipe: '1 Proton + 1 Electron',
+    recipe: '1 Proton + 1 Electron (Cloud: 1)',
     secret: false,
-    detail: 'The lightest and most common atom in the universe! Roughly 75% of all normal matter in stars and water is Hydrogen.',
+    detail: 'The lightest and most common atom in the universe! Its single electron shimmers as a misty quantum cloud around the proton.',
   },
   {
     id: 'deuterium',
     level: 2,
+    z: 1,
     symbol: '²H',
     name: 'Deuterium (H-2)',
     shortName: 'H-2',
@@ -129,6 +302,7 @@ export const CODEX_CATALOG = [
   {
     id: 'tritium',
     level: 2,
+    z: 1,
     symbol: '³H',
     name: 'Tritium (H-3)',
     shortName: 'H-3',
@@ -140,24 +314,26 @@ export const CODEX_CATALOG = [
   {
     id: 'helium',
     level: 2,
+    z: 2,
     symbol: '⁴He',
     name: 'Helium-4',
     shortName: 'He-4',
     charge: '0',
-    recipe: '2 Protons + 2 Neutrons + 2 Electrons',
+    recipe: '2 Protons + 2 Neutrons + 2 Electrons (Cloud: 2)',
     secret: false,
-    detail: 'Star fuel! Adding a 2nd Proton jumps you to a brand-new element. Its 2 electrons completely fill the inner ring, making Helium super calm and stable.',
+    detail: 'Star fuel! Adding a 2nd Proton jumps you to a brand-new element. Its 2 electrons completely fill the inner cloud shell, making Helium super calm and stable.',
   },
   {
     id: 'carbon',
     level: 2,
+    z: 6,
     symbol: '¹²C',
     name: 'Carbon-12',
     shortName: 'C-12',
     charge: '0',
-    recipe: '6 Protons + 6 Neutrons + 6 Electrons',
+    recipe: '6 Protons + 6 Neutrons + 6 Electrons (Cloud: 2 · 4)',
     secret: false,
-    detail: 'The building block of all life on Earth! Stars fuse 3 Helium cores to forge Carbon. Its 4 outer electrons snap together with other atoms to build DNA, trees, diamonds, and you!',
+    detail: 'The building block of all life on Earth! Stars fuse 3 Helium cores to forge Carbon. Its 4 electrons in the 2nd cloud snap together with other atoms to build DNA, trees, diamonds, and you!',
   },
   {
     id: 'delta-pp',
@@ -222,17 +398,17 @@ export const PHYSICS_TOOLTIPS = {
   },
   core_atom: {
     kicker: 'Quick Guide · Atom Center (Nucleus)',
-    title: 'Protons Pick the Element, Neutrons Make Isotopes',
-    body: 'Count the Protons to name the element: 1 Proton is ALWAYS Hydrogen, 2 is Helium, and 6 is Carbon! Adding extra Neutrons keeps it the same element, just a heavier cousin called an isotope.',
-    formula: '1p⁺ = Hydrogen (H-1, H-2, H-3)  |  2p⁺ = Helium  |  6p⁺ = Carbon',
-    tip: 'On Carbon, tap the golden Helium Core tile (2p+2n) 3 times just like a real star!',
+    title: 'Protons Pick the Element, Neutrons Add Glue',
+    body: 'Count the Protons to name the element: 1 is Hydrogen, 2 is Helium, 6 is Carbon, 8 is Oxygen, 10 is Neon, and so on! You can even build extra bonus elements for your Pokédex anytime!',
+    formula: '1p⁺ = H  |  2p⁺ = He  |  6p⁺ = C  |  8p⁺ = O  |  10p⁺ = Ne',
+    tip: 'Keep adding Protons and Neutrons to discover Bonus Elements like Lithium, Oxygen, Neon, or Argon!',
   },
   charge_atom: {
-    kicker: 'Quick Guide · Balancing Electrons',
-    title: 'Match Every Proton With an Electron',
-    body: 'Each Proton is +1 and each Electron is -1. Drop one Electron for every Proton so the total charge reaches 0 (balanced!). The inner ring holds 2 electrons, and extra electrons open a glowing outer ring.',
-    formula: 'Protons (+1) + Electrons (-1) = 0 (Balanced Atom!)',
-    tip: 'Carbon has 6 electrons: 2 fill the inner ring, and 4 light up the outer ring where life\'s bonds happen!',
+    kicker: 'Quick Guide · 2 · 8 · 8 Electron Clouds',
+    title: 'Why Electrons Form Fuzzy Clouds (Not Orbiting Balls)',
+    body: 'Real electrons do not circle like tiny planets! They spread out as a shimmering quantum cloud of probability around the center. Each cloud shell has a strict capacity: 2 in the Inner Cloud, 8 in the 2nd Cloud, and 8 in the 3rd Cloud (2 · 8 · 8).',
+    formula: 'Shell 1: max 2  |  Shell 2: max 8  |  Shell 3: max 8',
+    tip: 'Expect 1 Electron for every Proton to balance your atom to Charge 0!',
   },
 };
 
@@ -278,8 +454,8 @@ export const MISSIONS = [
     targetCoreText: '1p⁺ 0n⁰',
     targetDiscoveryId: 'hydrogen',
     winBannerTitle: "You've just created Hydrogen-1!",
-    winBannerSub: '1 Proton + 1 Electron · Simplest Atom in Space',
-    fact: 'Your first element! One Proton at the center and one Electron around it make Hydrogen-1, the fuel of every star in the night sky.',
+    winBannerSub: '1 Proton + 1 Electron Cloud · Simplest Atom in Space',
+    fact: 'Your first element! One Proton at the center and one shimmering Electron cloud make Hydrogen-1, the fuel of every star in the night sky.',
   },
   {
     id: 'mission-h2',
@@ -332,8 +508,8 @@ export const MISSIONS = [
     targetCoreText: '2p⁺ 2n⁰',
     targetDiscoveryId: 'helium',
     winBannerTitle: "You've just created Helium-4!",
-    winBannerSub: 'Brand-New Element · Full Inner Electron Ring',
-    fact: 'Adding a 2nd Proton changed the element! Stars fuse 2 Protons and 2 Neutrons into Helium-4, and its 2 electrons completely fill the inner ring.',
+    winBannerSub: 'Brand-New Element · Full Inner Electron Cloud (2/2)',
+    fact: 'Adding a 2nd Proton changed the element! Stars fuse 2 Protons and 2 Neutrons into Helium-4, filling the entire inner electron cloud (2/2).',
   },
   {
     id: 'mission-c12',
@@ -351,7 +527,7 @@ export const MISSIONS = [
     targetDiscoveryId: 'carbon',
     winBannerTitle: "You've forged Carbon!",
     winBannerSub: 'The building block of all life on Earth!',
-    fact: "You've forged Carbon, the building block of all life on Earth! Just like inside giant stars, 3 Helium cores fused into 6 Protons + 6 Neutrons, and 4 electrons lit up the outer ring!",
+    fact: "You've forged Carbon, the building block of all life on Earth! Just like inside giant stars, 3 Helium cores fused into 6 Protons + 6 Neutrons, filling the Inner Cloud (2/2) and lighting up 4 electrons in the 2nd Cloud (4/8)!",
   },
 ];
 
@@ -362,29 +538,29 @@ export const ROADMAP_LEVELS = [
     subtitle: 'Shoot colored light packets to make Neon signs glow and charge a laser beam.',
     tag: 'Level 3',
     previewBody:
-      'Electrons can only jump between exact energy steps. Fire the exact color of light to bounce an electron up and watch Neon light up!',
+      'Electrons can only jump between exact energy steps. Fire the exact color of light to bounce an electron cloud up and watch Neon light up!',
     previewMechanic:
       'Level 3 unlocks once you forge Carbon and fill the Level 2 Codex.',
   },
   {
     number: '04',
-    title: 'Shape Water & Molecules',
-    subtitle: 'Snap Hydrogen, Carbon, and Oxygen together to build Water and Air.',
+    title: 'Quantum Tunneling & Stars',
+    subtitle: 'Leak probability waves right through impossible energy walls to ignite star cores.',
     tag: 'Level 4',
     previewBody:
-      'Atoms share outer electrons to click together like cosmic LEGO bricks, shaping Water (H₂O) into its exact 104.5° bend.',
+      'In the quantum world, particles act like waves that can tunnel straight through solid barriers!',
     previewMechanic:
-      'Combine your forged elements into Water (H₂O), Oxygen (O₂), and Carbon Dioxide (CO₂).',
+      'Tune wave probability width to tunnel through repulsion barriers and fuse heavy star elements.',
   },
   {
     number: '05',
-    title: 'Antimatter & Quantum Waves',
-    subtitle: 'Trap mirror-twin particles and watch electrons surf through two slits at once.',
+    title: 'Double-Slit & Entanglement',
+    subtitle: 'Send electron waves through two slits at once and flip entangled quantum twins.',
     tag: 'Level 5',
     previewBody:
-      'Every particle has an opposite-charge mirror twin. Keep them floating in a magnetic cage and explore wave-particle mysteries!',
+      'Unobserved electrons ripple through both slits as interfering waves. Peek with a detector and the wave collapses into straight dots!',
     previewMechanic:
-      'Build Anti-Hydrogen and bend real quantum wave patterns toward targets.',
+      'Aim interference peaks at targets, toggle detectors, and flip linked twin particles.',
   },
 ];
 

@@ -23,6 +23,7 @@ export function mountHomeView(container) {
   const l1Count = getLevel1Count(state.discovered);
   const l2Count = getLevel2Count(state.discovered);
   const totalCore = getCoreCodexCount(state.discovered);
+  const bonusCount = (state.bonusElements || []).length;
   const l1Done = l1Count >= LEVEL1_CORE_IDS.length;
   const l2Done = l2Count >= LEVEL2_CORE_IDS.length;
   const l1Pct = Math.round((l1Count / LEVEL1_CORE_IDS.length) * 100);
@@ -72,11 +73,11 @@ export function mountHomeView(container) {
         <header class="home-header">
           <div>
             <h1 class="brand-title">Quantum Forge</h1>
-            <p class="brand-sub">Mix quarks, snap atoms together, and build the universe from scratch!</p>
+            <p class="brand-sub">Mix quarks, build 2 · 8 · 8 electron clouds, and collect elements like a Pokédex!</p>
           </div>
           <div class="header-actions">
             <button type="button" class="codex-pill-btn" id="btn-open-codex" aria-label="Open Universe Codex">
-              ${renderCodexPillInner(totalCore, CORE_CODEX_IDS.length)}
+              ${renderCodexPillInner(totalCore, CORE_CODEX_IDS.length, bonusCount)}
             </button>
             <button type="button" class="icon-btn" id="btn-home-mute" aria-label="Toggle audio">
               ${renderMuteIcon(state.muted)}
@@ -116,14 +117,14 @@ export function mountHomeView(container) {
             <span class="hero-stats">${l2Done ? '★ Complete!' : l1Done ? `${l2Count}/${LEVEL2_CORE_IDS.length} Built` : 'Complete Lvl 1'}</span>
           </div>
           <div>
-            <h2 class="hero-title">Forge Real Elements</h2>
-            <p class="hero-desc">Craft all 3 Hydrogen isotopes, Helium-4, and Carbon, the building block of life!</p>
+            <h2 class="hero-title">Forge Real Elements &amp; Pokédex</h2>
+            <p class="hero-desc">Craft Hydrogen isotopes, Helium-4, and Carbon, plus invent ANY bonus element you want!</p>
           </div>
 
           <div class="hero-codex-box">
             <div class="hero-codex-head">
-              <strong>Level 2 Codex</strong>
-              <span>${l2Count}/${LEVEL2_CORE_IDS.length} Filled</span>
+              <strong>Level 2 Story Codex</strong>
+              <span>${l2Count}/${LEVEL2_CORE_IDS.length} Filled${bonusCount > 0 ? ` · +${bonusCount} Bonus` : ''}</span>
             </div>
             <div class="codex-progress-track">
               <div class="codex-progress-fill is-cyan" style="width:${l2Pct}%;"></div>
@@ -136,11 +137,13 @@ export function mountHomeView(container) {
           </button>
         </section>
 
-        <button type="button" class="btn-secondary" id="btn-start-sandbox">🧪 Free Particle Sandbox</button>
+        <button type="button" class="btn-secondary" id="btn-start-sandbox">
+          🧪 Particle Sandbox &amp; Element Pokédex${bonusCount > 0 ? ` (${bonusCount} Bonus)` : ''}
+        </button>
 
         <div class="section-label">
           <h2>Coming Up Next</h2>
-          <span>Fill Level 2 to Unlock</span>
+          <span>Quantum Physics Realms</span>
         </div>
         <div class="roadmap-list">${roadmapHtml}</div>
       </div>
@@ -171,7 +174,7 @@ export function mountHomeView(container) {
 
   container.querySelector('#btn-start-sandbox')?.addEventListener('click', () => {
     soundEngine.playTap();
-    store.startSandbox(l1Done ? 'atom' : 'quark');
+    store.startSandbox('atom');
   });
 
   container.querySelectorAll('.roadmap-card').forEach((btn) => {

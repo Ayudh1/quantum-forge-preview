@@ -28,6 +28,7 @@ function createFreshChamber() {
     neutrons: 0,
     electrons: 0,
     lastDropAt: 0,
+    lastElectronAt: 0,
     nucleusFused: false,
     selectedColor: 'R',
     forgedFlash: null,
@@ -38,6 +39,7 @@ class ForgeStore {
   constructor() {
     const saved = loadJson(STORAGE_KEY, {
       discovered: [],
+      bonusElements: [],
       bestAccuracy: 0,
       completions: 0,
     });
@@ -45,8 +47,10 @@ class ForgeStore {
       screen: 'home', // home | play | report
       playMode: 'guided', // guided | sandbox
       sandboxTab: 'quark', // quark | atom
+      batchStep: 1, // 1 | 2 | 4 quick-add multiplier for crafting heavier Pokédex elements
       muted: Boolean(loadJson(STORAGE_MUTE, false)),
       discovered: Array.isArray(saved.discovered) ? saved.discovered : [],
+      bonusElements: Array.isArray(saved.bonusElements) ? saved.bonusElements : [],
       bestAccuracy: saved.bestAccuracy || 0,
       completions: saved.completions || 0,
       missionIndex: 0,
@@ -72,6 +76,7 @@ class ForgeStore {
   persistProgress() {
     saveJson(STORAGE_KEY, {
       discovered: this.state.discovered,
+      bonusElements: this.state.bonusElements,
       bestAccuracy: this.state.bestAccuracy,
       completions: this.state.completions,
     });
@@ -90,12 +95,18 @@ class ForgeStore {
     return muted;
   }
 
+  setBatchStep(step) {
+    this.state = { ...this.state, batchStep: step };
+    this.emit();
+  }
+
   startLevel(levelNum = 1) {
     const startIdx = levelNum === 2 ? MISSIONS.findIndex((m) => m.level === 2) : 0;
     this.state = {
       ...this.state,
       screen: 'play',
       playMode: 'guided',
+      batchStep: 1,
       missionIndex: startIdx >= 0 ? startIdx : 0,
       mistakes: 0,
       chamber: createFreshChamber(),
@@ -113,6 +124,7 @@ class ForgeStore {
       screen: 'play',
       playMode: 'sandbox',
       sandboxTab: tab,
+      batchStep: 1,
       chamber: createFreshChamber(),
     };
     this.emit();
@@ -122,6 +134,7 @@ class ForgeStore {
     this.state = {
       ...this.state,
       sandboxTab: tab,
+      batchStep: 1,
       chamber: createFreshChamber(),
     };
     this.emit();
@@ -162,6 +175,39 @@ class ForgeStore {
     this.state = {
       ...this.state,
       discovered: [...this.state.discovered, id],
+    };
+    this.persistProgress();
+    this.emit();
+    return true;
+  }
+
+  /**
+   * Adds any newly created Bonus Element (#3 Li through #118 Og) to the user's Element Pokédex!
+   */
+  unlockBonusElement(entry) {
+    if (!entry || !entry.id) return false;
+    const existing = this.state.bonusElements.find((b) => b.id === entry.id);
+    if (existing) {
+      // Update mass number / recipe if they forged a new isotope of this element
+      return false;
+    }
+    const clean = {
+      id: entry.id,
+      z: entry.z,
+      symbol: entry.symbol,
+      massSymbol: entry.massSymbol,
+      name: entry.name,
+      massNumber: entry.massNumber,
+      protons: entry.protons,
+      neutrons: entry.neutrons,
+      electrons: entry.electrons,
+      shellsText: entry.shellsText,
+      recipe: entry.recipe,
+      detail: entry.detail,
+    };
+    this.state = {
+      ...this.state,
+      bonusElements: [...this.state.bonusElements, clean].sort((a, b) => a.z - b.z),
     };
     this.persistProgress();
     this.emit();

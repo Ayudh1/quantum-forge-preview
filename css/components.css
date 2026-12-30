@@ -1797,3 +1797,140 @@
   gap: 9px;
   margin-top: 12px;
 }
+
+/* ---------- 2 · 8 · 8 Electron Cloud Shell Meter Strip ---------- */
+.cloud-shells-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 11px;
+  background: rgba(14, 11, 42, 0.72);
+  border: 1px solid var(--line-subtle);
+}
+
+.cloud-shells-label {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.cloud-shells-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.shell-chip {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  border: 1px solid rgba(182, 198, 255, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.shell-chip.is-s1.is-active {
+  border-color: rgba(72, 229, 255, 0.7);
+  background: rgba(72, 229, 255, 0.16);
+  color: #8ef5ff;
+}
+
+.shell-chip.is-s2.is-active {
+  border-color: rgba(199, 125, 255, 0.72);
+  background: rgba(199, 125, 255, 0.18);
+  color: #e4c2ff;
+}
+
+.shell-chip.is-s3.is-active {
+  border-color: rgba(62, 240, 165, 0.72);
+  background: rgba(62, 240, 165, 0.16);
+  color: #96ffd2;
+}
+
+.shell-chip.is-s4.is-active {
+  border-color: rgba(255, 217, 61, 0.78);
+  background: rgba(255, 217, 61, 0.2);
+  color: #ffe880;
+}
+
+.shell-chip.is-full {
+  font-weight: 900;
+  box-shadow: 0 0 8px rgba(72, 229, 255, 0.25);
+}
+
+/* ---------- Sandbox Quick Batch Stepper & Pokédex Styling ---------- */
+.sandbox-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-pill-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(18, 14, 52, 0.88);
+  border: 1.5px solid var(--line-medium);
+}
+
+.batch-btn {
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--ink-muted);
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.batch-btn.is-active {
+  background: linear-gradient(180deg, #ffe566, #ffb424);
+  color: var(--ink-dark);
+}
+
+.codex-bonus-plus {
+  color: var(--accent-mint);
+  font-weight: 900;
+}
+
+.pokedex-badge-num {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  margin-right: 4px;
+}
+
+.codex-grid.is-pokedex {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.codex-grid.is-pokedex .codex-item {
+  padding: 8px 7px;
+  gap: 4px;
+}
+
+.codex-grid.is-pokedex .codex-orb {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.codex-grid.is-pokedex .codex-name {
+  font-size: 11.5px;
+}
+
+.codex-grid.is-pokedex .codex-recipe {
+  font-size: 9.5px;
+}

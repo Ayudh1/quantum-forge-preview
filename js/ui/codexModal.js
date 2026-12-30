@@ -5,7 +5,9 @@ import {
   LEVEL1_CORE_IDS,
   LEVEL2_CORE_IDS,
   PHYSICS_TOOLTIPS,
+  POKEDEX_BONUS_Z_LIST,
   getCoreCodexCount,
+  getElementByProtons,
   getLevel1Count,
   getLevel2Count,
 } from '../data/physicsData.js';
@@ -27,9 +29,10 @@ export function renderMuteIcon(muted) {
   </svg>`;
 }
 
-export function renderCodexPillInner(coreCount, totalSlots = CORE_CODEX_IDS.length) {
+export function renderCodexPillInner(coreCount, totalSlots = CORE_CODEX_IDS.length, bonusCount = 0) {
   const pct = Math.min(100, Math.round((coreCount / Math.max(1, totalSlots)) * 100));
-  return `<span>Codex</span><span class="codex-mini-bar" aria-hidden="true"><span class="codex-mini-fill" style="width:${pct}%;"></span></span><span>${coreCount}/${totalSlots}</span>`;
+  const bonusTag = bonusCount > 0 ? `<span class="codex-bonus-plus">+${bonusCount}</span>` : '';
+  return `<span>Codex</span><span class="codex-mini-bar" aria-hidden="true"><span class="codex-mini-fill" style="width:${pct}%;"></span></span><span>${coreCount}/${totalSlots}</span>${bonusTag}`;
 }
 
 export function openPhysicsTooltip(topicKey) {
@@ -94,7 +97,7 @@ export function openLevelUpModal(onStartLevel2) {
         Now that you've forged the basic building blocks of an atom, let's now forge elements!
       </p>
       <div class="levelup-next-preview">
-        <strong>Level 2 Mission:</strong> Craft all 3 Hydrogen isotopes (H-1, H-2, H-3), Helium-4, and Carbon-12 to fill your Elements Codex!
+        <strong>Level 2 Mission:</strong> Craft all 3 Hydrogen isotopes, Helium-4, and Carbon-12, plus discover any Bonus Elements you want for your Pokédex!
       </div>
       <button type="button" class="btn-cyan" id="btn-enter-level-2">Start Level 2: Build Elements →</button>
     </div>
@@ -113,7 +116,11 @@ export function openLevelUpModal(onStartLevel2) {
 export function openCodexModal() {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
-  const discovered = store.getState().discovered;
+  const state = store.getState();
+  const discovered = state.discovered;
+  const bonusElements = state.bonusElements || [];
+  const bonusMap = new Map(bonusElements.map((b) => [b.z, b]));
+
   const l1Count = getLevel1Count(discovered);
   const l2Count = getLevel2Count(discovered);
   const totalCore = getCoreCodexCount(discovered);
@@ -124,7 +131,15 @@ export function openCodexModal() {
   const l2Items = CODEX_CATALOG.filter((e) => !e.secret && e.level === 2);
   const secretItems = CODEX_CATALOG.filter((e) => e.secret);
   const secretsFound = secretItems.filter((e) => discovered.includes(e.id)).length;
-  let selectedId = [...l1Items, ...l2Items, ...secretItems].find((e) => discovered.includes(e.id))?.id || null;
+
+  // Build Pokédex slot list: all 15 remaining 2-8-8 elements (#3..#18 except #6) + any #19..#118 elements discovered!
+  const extraHighZ = bonusElements.filter((b) => b.z > 18).map((b) => b.z);
+  const pokedexZList = [...POKEDEX_BONUS_Z_LIST, ...extraHighZ];
+
+  let selectedKey =
+    (bonusElements[bonusElements.length - 1] && `bonus:${bonusElements[bonusElements.length - 1].z}`) ||
+    [...l1Items, ...l2Items, ...secretItems].find((e) => discovered.includes(e.id))?.id ||
+    null;
 
   function renderCard(entry) {
     const unlocked = discovered.includes(entry.id);
@@ -133,7 +148,7 @@ export function openCodexModal() {
       <button
         type="button"
         class="codex-item ${unlocked ? (entry.secret ? 'is-secret' : '') : 'is-locked'} ${entry.id === 'carbon' ? 'is-featured' : ''}"
-        data-entry-id="${entry.id}"
+        data-entry-key="${entry.id}"
         ${unlocked ? '' : 'disabled'}
       >
         <div class="codex-head">
@@ -146,53 +161,96 @@ export function openCodexModal() {
     `;
   }
 
-  function renderModalContent() {
-    const detailEntry = selectedId ? CODEX_CATALOG.find((e) => e.id === selectedId) : null;
-    const detailHtml = detailEntry
-      ? `<div class="codex-detail-drawer" id="codex-detail-drawer"><strong>${detailEntry.name} (${detailEntry.symbol}):</strong> ${detailEntry.detail}</div>`
-      : '';
+  function renderPokedexSlot(z) {
+    const el = getElementByProtons(z);
+    if (!el) return '';
+    const found = bonusMap.get(z);
+    if (found) {
+      return `
+        <button type="button" class="codex-item is-secret" data-entry-key="bonus:${z}">
+          <div class="codex-head">
+            <span class="codex-orb" style="background:${el.bg};">${el.symbol}</span>
+            <span class="codex-charge">#${z}</span>
+          </div>
+          <h4 class="codex-name">${el.name}</h4>
+          <p class="codex-recipe">${found.shellsText} e⁻</p>
+        </button>
+      `;
+    }
+    return `
+      <button type="button" class="codex-item is-locked" disabled>
+        <div class="codex-head">
+          <span class="codex-orb">?</span>
+          <span class="codex-charge">#${z}</span>
+        </div>
+        <h4 class="codex-name">???</h4>
+        <p class="codex-recipe">${z}p⁺ · ~${el.typicalNeutrons}n⁰</p>
+      </button>
+    `;
+  }
 
+  function getDetailHtml() {
+    if (!selectedKey) return '';
+    if (selectedKey.startsWith('bonus:')) {
+      const z = Number(selectedKey.slice(6));
+      const found = bonusMap.get(z);
+      const el = getElementByProtons(z);
+      if (found && el) {
+        return `<div class="codex-detail-drawer" id="codex-detail-drawer"><strong>#${z} ${el.name} (${found.massSymbol}):</strong> ${el.fact}<br><span style="color:var(--accent-gold);font-weight:800;">Recipe: ${found.recipe}</span></div>`;
+      }
+      return '';
+    }
+    const entry = CODEX_CATALOG.find((e) => e.id === selectedKey);
+    if (!entry) return '';
+    return `<div class="codex-detail-drawer" id="codex-detail-drawer"><strong>${entry.name} (${entry.symbol}):</strong> ${entry.detail}</div>`;
+  }
+
+  function renderModalContent() {
     modalRoot.innerHTML = `
       <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="codex-modal-title" id="codex-dialog">
-        <div class="sheet-kicker">Universe Codex · Cosmic Collection</div>
-        <h3 id="codex-modal-title">${allComplete ? 'Levels 1 & 2 Complete!' : 'Fill Your Universe Codex'}</h3>
+        <div class="sheet-kicker">Universe Codex · Element Pokédex</div>
+        <h3 id="codex-modal-title">${allComplete ? 'Story Complete · Fill Your Pokédex!' : 'Collect Elements Like a Pokédex'}</h3>
 
         <div class="codex-unlock-banner ${allComplete ? 'is-complete' : ''}">
           <div class="codex-unlock-top">
-            <strong>${allComplete ? '★ Level 3 Unlocked: Light & Lasers' : l1Count < LEVEL1_CORE_IDS.length ? 'Level 1 Progress' : 'Level 2 Progress'}</strong>
-            <span>${totalCore}/${CORE_CODEX_IDS.length} Filled</span>
+            <strong>${allComplete ? '★ Story Core Filled (7/7)' : l1Count < LEVEL1_CORE_IDS.length ? 'Level 1 Progress' : 'Level 2 Progress'}</strong>
+            <span>${totalCore}/${CORE_CODEX_IDS.length} Story · +${bonusElements.length} Bonus</span>
           </div>
           <div class="codex-progress-track">
             <div class="codex-progress-fill" style="width:${totalPct}%;"></div>
           </div>
           <p class="codex-unlock-sub">
             ${
-              allComplete
-                ? 'Every Building Block and Element is logged! Hunt the 4 bonus trophies below in Free Sandbox.'
-                : l1Count < LEVEL1_CORE_IDS.length
-                  ? `Forge ${LEVEL1_CORE_IDS.length - l1Count} more building block${LEVEL1_CORE_IDS.length - l1Count === 1 ? '' : 's'} to unlock Level 2: Build Elements!`
-                  : `Forge ${LEVEL2_CORE_IDS.length - l2Count} more element${LEVEL2_CORE_IDS.length - l2Count === 1 ? '' : 's'} up to Carbon to complete Level 2!`
+              bonusElements.length > 0
+                ? `Awesome! You've discovered ${bonusElements.length} bonus element${bonusElements.length === 1 ? '' : 's'} beyond the main levels. Keep forging any element (#1 to #118) in Level 2 or Sandbox!`
+                : 'Build Protons, Neutrons, and Story Elements to level up, OR craft ANY extra element (#3 Lithium to #118 Oganesson) to grow your Pokédex!'
             }
           </p>
         </div>
 
-        ${detailHtml}
+        ${getDetailHtml()}
 
         <div class="codex-section-title">
           <span>Level 1 · Building Blocks</span>
-          <span>${l1Count}/${LEVEL1_CORE_IDS.length} Filled</span>
+          <span>${l1Count}/${LEVEL1_CORE_IDS.length}</span>
         </div>
         <div class="codex-grid">${l1Items.map(renderCard).join('')}</div>
 
         <div class="codex-section-title">
-          <span>Level 2 · Real Elements</span>
-          <span>${l2Count}/${LEVEL2_CORE_IDS.length} Filled</span>
+          <span>Level 2 · Story Elements</span>
+          <span>${l2Count}/${LEVEL2_CORE_IDS.length}</span>
         </div>
         <div class="codex-grid">${l2Items.map(renderCard).join('')}</div>
 
         <div class="codex-section-title">
-          <span>Bonus Discoveries</span>
-          <span>${secretsFound}/${secretItems.length} Found</span>
+          <span>Bonus Elements Pokédex (2 · 8 · 8 &amp; Beyond)</span>
+          <span>${bonusElements.length} Created</span>
+        </div>
+        <div class="codex-grid is-pokedex" id="pokedex-bonus-grid">${pokedexZList.map(renderPokedexSlot).join('')}</div>
+
+        <div class="codex-section-title">
+          <span>Bonus Quarks &amp; Isotopes</span>
+          <span>${secretsFound}/${secretItems.length}</span>
         </div>
         <div class="codex-grid">${secretItems.map(renderCard).join('')}</div>
 
@@ -203,7 +261,7 @@ export function openCodexModal() {
     modalRoot.querySelectorAll('.codex-item:not(.is-locked)').forEach((btn) => {
       btn.addEventListener('click', () => {
         soundEngine.playTap();
-        selectedId = btn.getAttribute('data-entry-id');
+        selectedKey = btn.getAttribute('data-entry-key');
         renderModalContent();
       });
     });
@@ -238,7 +296,7 @@ export function openRoadmapPreview(level) {
   modalRoot.classList.add('is-open');
   modalRoot.innerHTML = `
     <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="roadmap-preview-title">
-      <div class="sheet-kicker">${level.tag} · ${unlockedLevel3 ? 'Unlocked · Coming Soon' : 'Fill Codex to Unlock'}</div>
+      <div class="sheet-kicker">${level.tag} · ${unlockedLevel3 ? 'Unlocked · Coming Soon' : 'Fill Level 2 Codex to Unlock'}</div>
       <h3 id="roadmap-preview-title">${level.title}</h3>
       <p>${level.previewBody}</p>
       <div class="sheet-callout">${level.previewMechanic}</div>

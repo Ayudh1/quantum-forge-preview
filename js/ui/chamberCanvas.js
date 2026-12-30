@@ -1,46 +1,48 @@
-import { QCD_COLORS } from '../data/physicsData.js';
+import { QCD_COLORS, getShellDistribution } from '../data/physicsData.js';
 import { store } from '../state/store.js';
 
 /**
  * Playful 60fps Cosmic Toybox Quantum Canvas:
  * - Vibrant starry twilight cosmos with soft glowing nebula rings
- * - Bouncy spring-in drops for quarks, nucleons, and electrons
+ * - Bouncy spring-in drops for quarks & nucleons
  * - Visual R + G + B -> Pure White starlight burst + golden Gluon springs
- * - Multi-nucleon 3D-shaded cluster packing up to Carbon-12 & Carbon-14
- * - Genuine 2-Shell Quantum Electron Clouds (Inner 1s ring up to 2 + Outer 2s/2p ring up to 8)
- * - Joyful confetti burst physics on every forge discovery!
+ * - Multi-nucleon 3D-shaded cluster packing supporting Elements #1 through #118
+ * - Realistic shimmering 2 · 8 · 8 Quantum Electron Probability Clouds (NO circling planet balls!)
+ * - Expanding quantum wave pulse on electron drops + joyful confetti bursts!
  */
 export function mountChamberCanvas(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return { destroy: () => {}, triggerWave: () => {}, triggerConfetti: () => {} };
 
-  const innerCloud = Array.from({ length: 90 }, (_, i) => {
-    const u1 = ((i * 73 + 19) % 100) / 100;
-    const u2 = ((i * 41 + 37) % 100) / 100;
-    return {
-      theta: i * 2.3999632,
-      radiusFactor: 0.28 + Math.pow(u1, 0.72) * 0.65,
-      speed: (i % 2 === 0 ? 1 : -1) * (0.00045 + u2 * 0.00045),
-      twinkle: i * 1.17,
-      size: 1.4 + (i % 3) * 0.65,
-    };
-  });
+  // Deterministic quantum probability field samples for each 2 · 8 · 8 shell
+  // Points twinkle & flicker in place across the probability distribution (|psi|^2), never orbiting like planets!
+  function buildCloudField(count, minFrac, maxFrac, seedOffset) {
+    return Array.from({ length: count }, (_, i) => {
+      const s = i + seedOffset;
+      const u1 = ((s * 73 + 19) % 100) / 100;
+      const u2 = ((s * 41 + 37) % 100) / 100;
+      const u3 = ((s * 29 + 11) % 100) / 100;
+      // Soft radial peak near the shell's highest probability band
+      const bandT = (u1 + u2) * 0.5;
+      return {
+        angle: s * 2.3999632 + u3 * 0.6,
+        radiusFrac: minFrac + bandT * (maxFrac - minFrac),
+        phase: s * 1.37,
+        freq: 0.0022 + u2 * 0.0034,
+        jitterAmp: 1.5 + u3 * 2.6,
+        size: 1.45 + (i % 4) * 0.72,
+      };
+    });
+  }
 
-  const outerCloud = Array.from({ length: 110 }, (_, i) => {
-    const u1 = ((i * 59 + 13) % 100) / 100;
-    const u2 = ((i * 31 + 29) % 100) / 100;
-    return {
-      theta: i * 2.3999632 + 0.8,
-      radiusFactor: 0.72 + u1 * 0.34,
-      speed: (i % 2 === 0 ? -1 : 1) * (0.00032 + u2 * 0.00038),
-      twinkle: i * 0.91,
-      size: 1.4 + (i % 3) * 0.7,
-    };
-  });
+  const shell1Field = buildCloudField(110, 0.34, 0.98, 1);
+  const shell2Field = buildCloudField(180, 0.64, 0.99, 200);
+  const shell3Field = buildCloudField(180, 0.76, 1.0, 500);
+  const shell4Field = buildCloudField(90, 0.98, 1.12, 800);
 
   const starMotes = Array.from({ length: 34 }, (_, i) => ({
     angle: (i / 34) * Math.PI * 2,
-    dist: 0.3 + ((i * 37) % 68) / 100,
+    dist: 0.32 + ((i * 37) % 66) / 100,
     phase: i * 0.92,
     r: 1.1 + (i % 3) * 0.65,
     hue: ['#ffe066', '#48e5ff', '#ff8fab', '#c77dff', '#72efdd'][i % 5],
@@ -147,30 +149,20 @@ export function mountChamberCanvas(canvas) {
 
   function drawCosmicStage(cx, cy, maxR, now) {
     const bgGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR * 1.18);
-    bgGlow.addColorStop(0, 'rgba(130, 96, 255, 0.24)');
-    bgGlow.addColorStop(0.55, 'rgba(56, 182, 255, 0.1)');
+    bgGlow.addColorStop(0, 'rgba(130, 96, 255, 0.22)');
+    bgGlow.addColorStop(0.55, 'rgba(56, 182, 255, 0.09)');
     bgGlow.addColorStop(1, 'rgba(18, 14, 52, 0)');
     ctx.fillStyle = bgGlow;
     ctx.beginPath();
     ctx.arc(cx, cy, maxR * 1.18, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft playful cosmic arena rings
-    [0.44, 0.84].forEach((ratio, idx) => {
-      ctx.beginPath();
-      ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
-      ctx.strokeStyle = idx === 0 ? 'rgba(182, 198, 255, 0.14)' : 'rgba(72, 229, 255, 0.12)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    });
-
-    // Colorful twinkling starlight motes
     for (const d of starMotes) {
-      const a = d.angle + now * 0.00008;
+      const a = d.angle + now * 0.00007;
       const r = maxR * d.dist;
       const x = cx + Math.cos(a) * r;
       const y = cy + Math.sin(a) * r;
-      const alpha = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(now * 0.0024 + d.phase));
+      const alpha = 0.18 + 0.36 * (0.5 + 0.5 * Math.sin(now * 0.0022 + d.phase));
       ctx.globalAlpha = alpha;
       ctx.fillStyle = d.hue;
       ctx.beginPath();
@@ -187,34 +179,44 @@ export function mountChamberCanvas(canvas) {
     ctx.fillStyle = fillHex;
     ctx.fill();
 
-    // Playful glossy toy highlight
     const shine = ctx.createRadialGradient(x - r * 0.32, y - r * 0.34, 1, x, y, r);
     shine.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
     shine.addColorStop(0.45, 'rgba(255, 255, 255, 0.08)');
-    shine.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+    shine.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
     ctx.fillStyle = shine;
     ctx.fill();
 
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = r >= 10 ? 2.1 : 1.4;
     ctx.strokeStyle = strokeColor;
     ctx.stroke();
 
-    ctx.fillStyle = textColor;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (sublabel) {
-      ctx.font = `900 ${Math.max(11, Math.round(r * 0.72))}px SF Mono, ui-monospace, monospace`;
-      ctx.fillText(label, x, y - r * 0.16);
-      ctx.font = `800 ${Math.max(8, Math.round(r * 0.38))}px SF Mono, ui-monospace, monospace`;
-      ctx.fillText(sublabel, x, y + r * 0.42);
-    } else {
-      ctx.font = `900 ${Math.max(9.5, Math.round(r * 0.78))}px SF Mono, ui-monospace, monospace`;
-      ctx.fillText(label, x, y + 0.5);
+    if (label) {
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (sublabel) {
+        ctx.font = `900 ${Math.max(11, Math.round(r * 0.72))}px SF Mono, ui-monospace, monospace`;
+        ctx.fillText(label, x, y - r * 0.16);
+        ctx.font = `800 ${Math.max(8, Math.round(r * 0.38))}px SF Mono, ui-monospace, monospace`;
+        ctx.fillText(sublabel, x, y + r * 0.42);
+      } else if (r >= 8.5) {
+        ctx.font = `900 ${Math.max(8.5, Math.round(r * 0.76))}px SF Mono, ui-monospace, monospace`;
+        ctx.fillText(label, x, y + 0.5);
+      }
     }
     ctx.restore();
   }
 
   function drawQuarkChamber(cx, cy, maxR, chamber, now) {
+    // Soft arena guide rings for Quark Forge
+    [0.48, 0.88].forEach((ratio, idx) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
+      ctx.strokeStyle = idx === 0 ? 'rgba(182, 198, 255, 0.15)' : 'rgba(72, 229, 255, 0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
     const quarks = chamber.quarks;
     if (quarks.length === 0) {
       const pulseR = 46 + Math.sin(now * 0.0032) * 4;
@@ -265,7 +267,6 @@ export function mountChamberCanvas(canvas) {
     const colorSet = new Set(quarks.map((q) => q.color));
     const isColorNeutral = quarks.length === 3 && colorSet.size === 3;
 
-    // Pure White light-mixing glow when R + G + B combine!
     if (isColorNeutral) {
       const shellR = chamber.gluonBound ? 78 + Math.sin(now * 0.005) * 4 : 68 + Math.sin(now * 0.004) * 3;
       const halo = ctx.createRadialGradient(cx, cy, 8, cx, cy, shellR);
@@ -291,7 +292,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Gluon springs or dashed attraction links
     if (positions.length >= 2) {
       for (let i = 0; i < positions.length; i += 1) {
         for (let j = i + 1; j < positions.length; j += 1) {
@@ -314,7 +314,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Render glossy bouncy Quark orbs
     for (const { q, x, y, scale } of positions) {
       const qcd = QCD_COLORS[q.color] || QCD_COLORS.R;
       const orbR = 23 * scale;
@@ -340,166 +339,252 @@ export function mountChamberCanvas(canvas) {
     }
   }
 
-  function drawElectronShells(cx, cy, maxR, electrons, showOuterGuide, now) {
-    const innerR = Math.min(maxR * 0.56, 70);
-    const outerR = Math.min(maxR * 0.9, 108);
-    const innerElectrons = Math.min(2, electrons);
-    const outerElectrons = Math.max(0, electrons - 2);
-    const showOuter = outerElectrons > 0 || showOuterGuide;
+  /**
+   * Realistic Shimmering Quantum Electron Probability Clouds across the 2 · 8 · 8 Shells!
+   * Instead of planet-like beads orbiting in circles, each occupied shell glows as a
+   * fuzzy radial probability density cloud with flickering quantum detection flashes.
+   */
+  function drawQuantumElectronClouds(cx, cy, maxR, chamber, now) {
+    const shells = getShellDistribution(chamber.electrons);
+    const r1 = Math.min(maxR * 0.5, 56);
+    const r2 = Math.min(maxR * 0.78, 86);
+    const r3 = Math.min(maxR * 1.04, 114);
 
-    // Soft dashed orbital guide rings so shells feel super clear and gamey
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = innerElectrons >= 2 ? 'rgba(72, 229, 255, 0.55)' : 'rgba(72, 229, 255, 0.28)';
-    ctx.lineWidth = innerElectrons >= 2 ? 2 : 1.3;
-    ctx.stroke();
+    // Subtle concentric 2 · 8 · 8 shell capacity halos (always visible in Atom mode so 2 · 8 · 8 is unmistakable!)
+    const ringSpecs = [
+      { r: r1, cap: 2, filled: shells.s1, rgb: '72, 229, 255', label: '2' },
+      { r: r2, cap: 8, filled: shells.s2, rgb: '199, 125, 255', label: '8' },
+      { r: r3, cap: 8, filled: shells.s3, rgb: '62, 240, 165', label: '8' },
+    ];
 
-    if (showOuter) {
+    // Draw volumetric probability density fogs from outer to inner
+    // Shell 4+ (Golden outer valence haze for Z > 18)
+    if (shells.s4 > 0) {
+      const fillRatio = Math.min(1, shells.s4 / 12);
+      const r4 = r3 + 16;
+      const g4 = ctx.createRadialGradient(cx, cy, r3 * 0.9, cx, cy, r4 + 12);
+      g4.addColorStop(0, 'rgba(255, 217, 61, 0)');
+      g4.addColorStop(0.55, `rgba(255, 217, 61, ${(0.12 + fillRatio * 0.16).toFixed(3)})`);
+      g4.addColorStop(1, 'rgba(255, 217, 61, 0)');
+      ctx.fillStyle = g4;
       ctx.beginPath();
-      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-      ctx.strokeStyle = outerElectrons > 0 ? 'rgba(199, 125, 255, 0.58)' : 'rgba(199, 125, 255, 0.24)';
-      ctx.lineWidth = outerElectrons > 0 ? 2 : 1.3;
+      ctx.arc(cx, cy, r4 + 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      const activeDots = Math.min(shell4Field.length, Math.max(18, shells.s4 * 12));
+      for (let i = 0; i < activeDots; i += 1) {
+        const pt = shell4Field[i];
+        const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.1);
+        if (flicker < 0.12) continue;
+        const dist = r3 * pt.radiusFrac;
+        const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.004 + pt.phase) * pt.jitterAmp;
+        const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.004 + pt.phase) * pt.jitterAmp;
+        ctx.fillStyle = `rgba(255, 229, 102, ${(flicker * 0.78).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Shell 3 Probability Cloud (3s/3p, Mint Green, holds up to 8 electrons)
+    if (shells.s3 > 0) {
+      const f3 = shells.s3 / 8;
+      const breath = 1 + Math.sin(now * 0.0028) * 0.03;
+      const g3 = ctx.createRadialGradient(cx, cy, r2 * 0.88, cx, cy, r3 * 1.1 * breath);
+      g3.addColorStop(0, 'rgba(62, 240, 165, 0)');
+      g3.addColorStop(0.52, `rgba(62, 240, 165, ${(0.09 + f3 * 0.22).toFixed(3)})`);
+      g3.addColorStop(0.84, `rgba(62, 240, 165, ${(0.05 + f3 * 0.14).toFixed(3)})`);
+      g3.addColorStop(1, 'rgba(62, 240, 165, 0)');
+      ctx.fillStyle = g3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r3 * 1.1 * breath, 0, Math.PI * 2);
+      ctx.fill();
+
+      const activeDots = Math.round(24 + f3 * (shell3Field.length - 24));
+      for (let i = 0; i < activeDots; i += 1) {
+        const pt = shell3Field[i];
+        const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.2);
+        if (flicker < 0.1) continue;
+        const dist = r3 * pt.radiusFrac;
+        const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0038 + pt.phase) * pt.jitterAmp;
+        const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0042 + pt.phase) * pt.jitterAmp;
+        ctx.fillStyle = `rgba(116, 255, 200, ${(flicker * (0.42 + f3 * 0.45)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, pt.size * (0.85 + flicker * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Shell 2 Probability Cloud (2s/2p, Electric Violet, holds up to 8 electrons)
+    if (shells.s2 > 0) {
+      const f2 = shells.s2 / 8;
+      const breath = 1 + Math.sin(now * 0.0032 + 1.1) * 0.03;
+      const g2 = ctx.createRadialGradient(cx, cy, r1 * 0.85, cx, cy, r2 * 1.12 * breath);
+      g2.addColorStop(0, 'rgba(199, 125, 255, 0)');
+      g2.addColorStop(0.5, `rgba(199, 125, 255, ${(0.1 + f2 * 0.24).toFixed(3)})`);
+      g2.addColorStop(0.84, `rgba(167, 139, 250, ${(0.06 + f2 * 0.14).toFixed(3)})`);
+      g2.addColorStop(1, 'rgba(199, 125, 255, 0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r2 * 1.12 * breath, 0, Math.PI * 2);
+      ctx.fill();
+
+      const activeDots = Math.round(24 + f2 * (shell2Field.length - 24));
+      for (let i = 0; i < activeDots; i += 1) {
+        const pt = shell2Field[i];
+        const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.1);
+        if (flicker < 0.1) continue;
+        const dist = r2 * pt.radiusFrac;
+        const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0041 + pt.phase) * pt.jitterAmp;
+        const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0037 + pt.phase) * pt.jitterAmp;
+        ctx.fillStyle = `rgba(224, 178, 255, ${(flicker * (0.45 + f2 * 0.45)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, pt.size * (0.85 + flicker * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Shell 1 Probability Cloud (1s, Electric Cyan, holds up to 2 electrons)
+    if (shells.s1 > 0) {
+      const f1 = shells.s1 / 2;
+      const breath = 1 + Math.sin(now * 0.0036 + 2.2) * 0.035;
+      const g1 = ctx.createRadialGradient(cx, cy, 8, cx, cy, r1 * 1.16 * breath);
+      g1.addColorStop(0, `rgba(72, 229, 255, ${(0.22 + f1 * 0.2).toFixed(3)})`);
+      g1.addColorStop(0.58, `rgba(72, 229, 255, ${(0.12 + f1 * 0.18).toFixed(3)})`);
+      g1.addColorStop(1, 'rgba(72, 229, 255, 0)');
+      ctx.fillStyle = g1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r1 * 1.16 * breath, 0, Math.PI * 2);
+      ctx.fill();
+
+      const activeDots = Math.round(45 + f1 * (shell1Field.length - 45));
+      for (let i = 0; i < activeDots; i += 1) {
+        const pt = shell1Field[i];
+        const flicker = Math.pow(0.5 + 0.5 * Math.sin(now * pt.freq + pt.phase), 2.0);
+        if (flicker < 0.1) continue;
+        const dist = r1 * pt.radiusFrac;
+        const x = cx + Math.cos(pt.angle) * dist + Math.sin(now * 0.0046 + pt.phase) * pt.jitterAmp;
+        const y = cy + Math.sin(pt.angle) * dist + Math.cos(now * 0.0044 + pt.phase) * pt.jitterAmp;
+        ctx.fillStyle = `rgba(145, 244, 255, ${(flicker * (0.48 + f1 * 0.44)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, pt.size * (0.85 + flicker * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Expanding quantum probability ripple whenever a new electron enters the cloud!
+    if (chamber.lastElectronAt && now - chamber.lastElectronAt < 480) {
+      const t = (now - chamber.lastElectronAt) / 480;
+      const targetShellR = shells.s4 > 0 ? r3 + 12 : shells.s3 > 0 ? r3 : shells.s2 > 0 ? r2 : r1;
+      const targetRgb = shells.s4 > 0 ? '255, 217, 61' : shells.s3 > 0 ? '62, 240, 165' : shells.s2 > 0 ? '199, 125, 255' : '72, 229, 255';
+      const rippleR = targetShellR * (0.72 + t * 0.36);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${targetRgb}, ${((1 - t) * 0.85).toFixed(3)})`;
+      ctx.lineWidth = 3.5 * (1 - t) + 0.8;
       ctx.stroke();
     }
-    ctx.setLineDash([]);
-    ctx.restore();
 
-    if (electrons <= 0) return;
-
-    // Inner 1s probability density cloud
-    const innerGrad = ctx.createRadialGradient(cx, cy, 16, cx, cy, innerR + 16);
-    innerGrad.addColorStop(0, 'rgba(72, 229, 255, 0.24)');
-    innerGrad.addColorStop(0.65, 'rgba(72, 229, 255, 0.12)');
-    innerGrad.addColorStop(1, 'rgba(72, 229, 255, 0)');
-    ctx.fillStyle = innerGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, innerR + 16, 0, Math.PI * 2);
-    ctx.fill();
-
-    for (const s of innerCloud) {
-      const a = s.theta + now * s.speed;
-      const rr = innerR * s.radiusFactor;
-      const x = cx + Math.cos(a) * rr;
-      const y = cy + Math.sin(a) * rr;
-      const alpha = (0.14 + 0.34 * (0.5 + 0.5 * Math.sin(now * 0.004 + s.twinkle))) * (innerElectrons >= 2 ? 1.2 : 0.85);
-      ctx.fillStyle = `rgba(110, 243, 255, ${Math.min(0.82, alpha).toFixed(3)})`;
+    // Concentric 2 · 8 · 8 subtle boundary guides + tiny capacity tags on top-right diagonal
+    ctx.save();
+    for (const spec of ringSpecs) {
+      const isFull = spec.filled >= spec.cap;
+      const isActive = spec.filled > 0;
       ctx.beginPath();
-      ctx.arc(x, y, s.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Inner electron glowing beads (up to 2)
-    for (let i = 0; i < innerElectrons; i += 1) {
-      const ang = now * 0.0019 + i * Math.PI;
-      const ex = cx + Math.cos(ang) * innerR;
-      const ey = cy + Math.sin(ang) * innerR;
-      const eGlow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 16);
-      eGlow.addColorStop(0, 'rgba(72, 229, 255, 0.85)');
-      eGlow.addColorStop(1, 'rgba(72, 229, 255, 0)');
-      ctx.fillStyle = eGlow;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 16, 0, Math.PI * 2);
-      ctx.fill();
-      drawGlossyOrb(ex, ey, 8.5, '#48e5ff', '#ffffff', 'e⁻', '', '#032030');
-    }
-
-    // Outer 2s/2p probability cloud & electrons (Carbon's 4 outer life-building electrons!)
-    if (outerElectrons > 0) {
-      const outerGrad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR + 18);
-      outerGrad.addColorStop(0, 'rgba(199, 125, 255, 0.04)');
-      outerGrad.addColorStop(0.6, 'rgba(199, 125, 255, 0.16)');
-      outerGrad.addColorStop(1, 'rgba(199, 125, 255, 0)');
-      ctx.fillStyle = outerGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, outerR + 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      for (const s of outerCloud) {
-        const a = s.theta + now * s.speed;
-        const rr = outerR * s.radiusFactor;
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr;
-        const alpha = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(now * 0.0036 + s.twinkle));
-        ctx.fillStyle = `rgba(216, 174, 255, ${Math.min(0.75, alpha).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, s.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (let i = 0; i < outerElectrons; i += 1) {
-        const ang = -now * 0.0013 + (i / outerElectrons) * Math.PI * 2;
-        const ex = cx + Math.cos(ang) * outerR;
-        const ey = cy + Math.sin(ang) * outerR;
-        const eGlow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 16);
-        eGlow.addColorStop(0, 'rgba(216, 150, 255, 0.85)');
-        eGlow.addColorStop(1, 'rgba(216, 150, 255, 0)');
-        ctx.fillStyle = eGlow;
-        ctx.beginPath();
-        ctx.arc(ex, ey, 16, 0, Math.PI * 2);
-        ctx.fill();
-        drawGlossyOrb(ex, ey, 8.5, '#c77dff', '#ffffff', 'e⁻', '', '#1e0638');
-      }
-    }
-  }
-
-  function drawAtomChamber(cx, cy, maxR, chamber, showOuterGuide, now) {
-    const totalNucleons = chamber.protons + chamber.neutrons;
-
-    if (totalNucleons === 0 && chamber.electrons === 0) {
-      const pulseR = 46 + Math.sin(now * 0.003) * 4;
-      ctx.beginPath();
-      ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
-      ctx.setLineDash([7, 6]);
-      ctx.strokeStyle = 'rgba(72, 229, 255, 0.58)';
-      ctx.lineWidth = 2.2;
+      ctx.arc(cx, cy, spec.r, 0, Math.PI * 2);
+      ctx.setLineDash(isFull ? [] : [4, 5]);
+      ctx.strokeStyle = `rgba(${spec.rgb}, ${isFull ? 0.55 : isActive ? 0.38 : 0.17})`;
+      ctx.lineWidth = isFull ? 1.8 : 1.15;
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = 'rgba(232, 238, 255, 0.86)';
-      ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      // Tiny orbital capacity pill (2, 8, 8) positioned cleanly at -42 deg diagonal
+      const lx = cx + Math.cos(-0.74) * spec.r;
+      const ly = cy + Math.sin(-0.74) * spec.r;
+      ctx.fillStyle = isActive ? 'rgba(18, 14, 52, 0.92)' : 'rgba(18, 14, 52, 0.72)';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${spec.rgb}, ${isActive ? 0.75 : 0.32})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.fillStyle = isActive ? `rgba(${spec.rgb}, 1)` : 'rgba(182, 198, 255, 0.58)';
+      ctx.font = '900 8.5px SF Mono, ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('Build Your Atom Here', cx, cy - 3);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(spec.label, lx, ly + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function drawAtomChamber(cx, cy, maxR, chamber, now) {
+    const totalNucleons = chamber.protons + chamber.neutrons;
+
+    if (totalNucleons === 0 && chamber.electrons === 0) {
+      drawQuantumElectronClouds(cx, cy, maxR, chamber, now);
+
+      const pulseR = 36 + Math.sin(now * 0.003) * 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(72, 229, 255, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(240, 245, 255, 0.92)';
+      ctx.font = '800 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Build Your Atom', cx, cy - 2);
       ctx.fillStyle = 'rgba(72, 229, 255, 0.92)';
-      ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText('Tap Protons, Neutrons & Electrons', cx, cy + 14);
+      ctx.font = '800 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText('2 · 8 · 8 Clouds', cx, cy + 12);
       return;
     }
 
-    drawElectronShells(cx, cy, maxR, chamber.electrons, showOuterGuide, now);
+    // Draw the 2 · 8 · 8 Quantum Electron Clouds behind the nucleus!
+    drawQuantumElectronClouds(cx, cy, maxR, chamber, now);
 
-    const nucleons = [];
-    for (let i = 0; i < chamber.protons; i += 1) nucleons.push({ kind: 'proton', idx: i });
-    for (let i = 0; i < chamber.neutrons; i += 1) nucleons.push({ kind: 'neutron', idx: i });
-
-    // Interleave protons & neutrons cleanly for pretty Carbon-12 / Helium clusters
+    // Interleave protons & neutrons cleanly; cap visual beads at 48 for smooth 60fps even on Gold (#79)
+    const maxDraw = 48;
+    const scaleRatio = totalNucleons > maxDraw ? maxDraw / totalNucleons : 1;
+    const drawP = Math.max(chamber.protons > 0 ? 1 : 0, Math.round(chamber.protons * scaleRatio));
+    const drawN = Math.max(chamber.neutrons > 0 ? 1 : 0, Math.round(chamber.neutrons * scaleRatio));
     const interleaved = [];
     let pi = 0;
     let ni = 0;
-    while (pi < chamber.protons || ni < chamber.neutrons) {
-      if (pi < chamber.protons) interleaved.push({ kind: 'proton', idx: pi++ });
-      if (ni < chamber.neutrons) interleaved.push({ kind: 'neutron', idx: ni++ });
+    while (pi < drawP || ni < drawN) {
+      if (pi < drawP) interleaved.push({ kind: 'proton', idx: pi++ });
+      if (ni < drawN) interleaved.push({ kind: 'neutron', idx: ni++ });
     }
 
     const repelling = chamber.protons >= 2 && !chamber.nucleusFused;
-    const baseR = totalNucleons <= 4 ? 15.5 : 11.2;
+    const baseR =
+      interleaved.length <= 4
+        ? 14.5
+        : interleaved.length <= 14
+          ? 10.2
+          : interleaved.length <= 32
+            ? 7.2
+            : 5.8;
+
     const dropBounce = chamber.lastDropAt ? Math.min(1, (now - chamber.lastDropAt) / 260) : 1;
-    const popScale = dropBounce < 1 ? 0.9 + 0.14 * Math.sin(dropBounce * Math.PI) : 1;
+    const popScale = dropBounce < 1 ? 0.92 + 0.12 * Math.sin(dropBounce * Math.PI) : 1;
 
     const coords = interleaved.map((n, i) => {
       if (interleaved.length === 1) {
         return { ...n, x: cx, y: cy };
       }
       if (repelling) {
-        const spread = totalNucleons <= 4 ? 32 : 42;
+        const spread = Math.min(maxR * 0.36, interleaved.length <= 4 ? 28 : 34);
         const ang = (i / interleaved.length) * Math.PI * 2 + now * 0.0007;
         const ring = i % 2 === 0 ? spread : spread * 0.52;
-        const jitter = Math.sin(now * 0.02 + i * 2.1) * 3;
+        const jitter = Math.sin(now * 0.02 + i * 2.1) * 2.6;
         return { ...n, x: cx + Math.cos(ang) * ring + jitter, y: cy + Math.sin(ang) * ring - jitter };
       }
-      // Tight golden-spiral raspberry nucleus packing
-      const dist = i === 0 ? 0 : Math.sqrt(i) * (baseR * 0.92);
+      // Compact golden-spiral cluster staying neatly inside Shell 1
+      const dist = i === 0 ? 0 : Math.sqrt(i) * (baseR * 0.88);
       const ang = i * 2.3999632 + now * 0.00045;
       return {
         ...n,
@@ -508,7 +593,6 @@ export function mountChamberCanvas(canvas) {
       };
     });
 
-    // Repulsion lightning arcs when protons push apart before Fuse Core!
     if (repelling) {
       const protonCoords = coords.filter((c) => c.kind === 'proton');
       const maxArcs = Math.min(protonCoords.length, 4);
@@ -518,7 +602,7 @@ export function mountChamberCanvas(canvas) {
         if (a && b && a !== b) drawRepulsionArc(a.x, a.y, b.x, b.y, now);
       }
     } else if (totalNucleons >= 2) {
-      const glowR = totalNucleons <= 4 ? 42 : 52;
+      const glowR = totalNucleons <= 4 ? 36 : 42;
       const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
       coreGlow.addColorStop(0, 'rgba(255, 224, 102, 0.42)');
       coreGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
@@ -535,21 +619,11 @@ export function mountChamberCanvas(canvas) {
         c.y,
         baseR * popScale,
         isP ? '#ff6b6b' : '#a5b4fc',
-        'rgba(255, 255, 255, 0.85)',
-        isP ? 'p⁺' : 'n⁰',
+        'rgba(255, 255, 255, 0.84)',
+        baseR >= 9 ? (isP ? 'p⁺' : 'n⁰') : '',
         '',
         isP ? '#2b060a' : '#11143b'
       );
-    }
-
-    // Ring count legend on multi-shell atoms (Carbon!)
-    if (chamber.electrons > 2 || showOuterGuide) {
-      const inCount = Math.min(2, chamber.electrons);
-      const outCount = Math.max(0, chamber.electrons - 2);
-      ctx.fillStyle = 'rgba(218, 228, 255, 0.82)';
-      ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`Inner Ring: ${inCount}/2  ·  Outer Ring: ${outCount}/8`, cx, cy + Math.min(maxR * 0.9, 108) + 18);
     }
   }
 
@@ -569,7 +643,6 @@ export function mountChamberCanvas(canvas) {
       }
     }
 
-    // Update & render joyful confetti particles!
     if (confetti.length > 0) {
       confetti = confetti.filter((p) => now - p.born < p.life);
       for (const p of confetti) {
@@ -598,10 +671,11 @@ export function mountChamberCanvas(canvas) {
     ctx.clearRect(0, 0, w, h);
 
     const cx = w / 2;
-    const cy = h / 2 + 12;
+    const cy = h / 2 + 8;
     lastCx = cx;
     lastCy = cy;
-    const maxR = Math.min(w, h) * 0.43;
+    const usableH = Math.max(130, h - 86);
+    const maxR = Math.min(w * 0.44, usableH * 0.48);
 
     drawCosmicStage(cx, cy, maxR, now);
 
@@ -611,12 +685,10 @@ export function mountChamberCanvas(canvas) {
         ? state.sandboxTab === 'quark'
         : state.missionIndex <= 1;
 
-    const showOuterGuide = !isQuark && (state.missionIndex === 6 || state.chamber.protons >= 3);
-
     if (isQuark) {
       drawQuarkChamber(cx, cy, maxR, state.chamber, now);
     } else {
-      drawAtomChamber(cx, cy, maxR, state.chamber, showOuterGuide, now);
+      drawAtomChamber(cx, cy, maxR, state.chamber, now);
     }
 
     drawEffects(cx, cy, maxR, now);
