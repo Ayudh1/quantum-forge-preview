@@ -25,9 +25,10 @@ body {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 26% 14%, rgba(78, 165, 235, 0.14), transparent 46%),
-    radial-gradient(circle at 76% 84%, rgba(242, 198, 109, 0.1), transparent 48%),
-    linear-gradient(165deg, #04080c 0%, #09111a 55%, #060c12 100%);
+    radial-gradient(circle at 18% 18%, rgba(255, 94, 155, 0.24), transparent 45%),
+    radial-gradient(circle at 82% 22%, rgba(56, 189, 248, 0.24), transparent 44%),
+    radial-gradient(circle at 50% 88%, rgba(167, 139, 250, 0.22), transparent 50%),
+    linear-gradient(165deg, #100c29 0%, #171240 50%, #0f1b3d 100%);
 }
 
 body {
@@ -41,40 +42,23 @@ body {
   width: 100%;
   height: 100dvh;
   max-width: 440px;
-  background: linear-gradient(180deg, var(--bg-vacuum-top) 0%, var(--bg-vacuum-mid) 52%, var(--bg-vacuum-low) 100%);
+  background:
+    radial-gradient(circle at 84% 10%, rgba(72, 229, 255, 0.16), transparent 38%),
+    radial-gradient(circle at 14% 78%, rgba(255, 107, 139, 0.16), transparent 42%),
+    linear-gradient(180deg, var(--bg-space-top) 0%, var(--bg-space-mid) 52%, var(--bg-space-low) 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-/* Subtle darkroom detector film grain */
-.app-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 40;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.app-shell::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 39;
-  box-shadow: inset 0 0 64px rgba(2, 6, 10, 0.65);
-}
-
 @media (min-width: 520px) {
   .app-shell {
-    height: min(860px, 94dvh);
-    border-radius: 30px;
-    border: 1px solid rgba(160, 198, 224, 0.16);
+    height: min(870px, 95dvh);
+    border-radius: 32px;
+    border: 2px solid rgba(182, 198, 255, 0.24);
     box-shadow:
-      0 28px 72px rgba(0, 0, 0, 0.68),
-      0 0 0 6px rgba(9, 17, 26, 0.72);
+      0 30px 80px rgba(4, 3, 18, 0.72),
+      0 0 0 6px rgba(24, 19, 64, 0.72);
   }
 }
 
@@ -85,7 +69,7 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 10;
-  animation: fadeSlide 280ms var(--ease-out);
+  animation: fadeSlide 260ms var(--ease-out);
 }
 
 .view-scroll {
@@ -93,14 +77,14 @@ body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   scrollbar-width: thin;
-  scrollbar-color: rgba(160, 198, 224, 0.22) transparent;
+  scrollbar-color: rgba(182, 198, 255, 0.28) transparent;
 }
 
 @keyframes fadeSlide {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 button {
@@ -113,20 +97,20 @@ button {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2.5px solid var(--accent-gold);
   outline-offset: 2px;
 }
 
 .modal-root {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 90;
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(3, 8, 13, 0.76);
-  backdrop-filter: blur(8px);
+  padding: 18px;
+  background: rgba(10, 7, 30, 0.76);
+  backdrop-filter: blur(10px);
 }
 
 .modal-root.is-open {

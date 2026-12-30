@@ -10,18 +10,18 @@ import { openCodexModal } from './codexModal.js';
 
 export function mountReportView(container) {
   const { mistakes, discovered } = store.getState();
-  const accuracy = Math.max(15, Math.round((12 / (12 + mistakes)) * 100));
+  const accuracy = Math.max(20, Math.round((20 / (20 + mistakes)) * 100));
   const coreCount = getCoreCodexCount(discovered);
-  const coreUnlocked = CODEX_CATALOG.filter((c) => !c.secret);
+  const level2Entries = CODEX_CATALOG.filter((c) => !c.secret && c.level === 2);
   const secretsUnlocked = CODEX_CATALOG.filter((c) => c.secret && discovered.includes(c.id));
 
   container.innerHTML = `
     <div class="view-screen">
       <div class="view-scroll">
         <section class="discovery-banner">
-          <div class="hero-kicker">★ Round 1 Codex Filled · 4/4 Core</div>
-          <h1>${mistakes === 0 ? 'Master of the Quantum Forge' : 'Round 1 Codex Complete!'}</h1>
-          <p>Every Round 1 Core slot is locked in. You unlocked <strong>Round 2: Light, Neon &amp; Lasers</strong>!</p>
+          <div class="hero-kicker is-cyan">★ Level 2 Complete · Carbon Forged!</div>
+          <h1>You've Forged Carbon, the Building Block of All Life on Earth!</h1>
+          <p>From tiny colored quarks all the way to Carbon-12, you filled your Level 1 and Level 2 Codex and unlocked <strong>Level 3: Light, Neon &amp; Lasers</strong>!</p>
           <div class="metrics-row">
             <div class="metric-tile">
               <div class="m-val" id="report-accuracy">${accuracy}%</div>
@@ -29,22 +29,22 @@ export function mountReportView(container) {
             </div>
             <div class="metric-tile">
               <div class="m-val" id="report-codex">${coreCount}/${CORE_CODEX_IDS.length} Core</div>
-              <div class="m-lbl">+ ${secretsUnlocked.length}/4 Secret Trophies</div>
+              <div class="m-lbl">+ ${secretsUnlocked.length}/4 Bonus Trophies</div>
             </div>
           </div>
         </section>
 
         <div class="section-label">
-          <h2>Round 1 Codex Collection</h2>
-          <span>All 4 Slots Filled</span>
+          <h2>Level 2 Elements Forged</h2>
+          <span>All 5 Complete!</span>
         </div>
         <div class="codex-grid">
-          ${coreUnlocked
+          ${level2Entries
             .map(
               (entry) => `
-            <div class="codex-item">
+            <div class="codex-item ${entry.id === 'carbon' ? 'is-featured' : ''}">
               <div class="codex-head">
-                <span class="codex-orb" style="background:${DISCOVERY_STYLES[entry.id]?.bg || 'var(--accent-primary)'};">${entry.symbol}</span>
+                <span class="codex-orb" style="background:${DISCOVERY_STYLES[entry.id]?.bg || 'var(--accent-gold)'};">${entry.symbol}</span>
                 <span class="codex-charge">${entry.charge}</span>
               </div>
               <h3 class="codex-name">${entry.name}</h3>
@@ -55,19 +55,19 @@ export function mountReportView(container) {
             .join('')}
         </div>
 
-        <div class="sheet-callout">
-          <strong>${secretsUnlocked.length > 0 ? `Secret Trophies Collected (${secretsUnlocked.length}/4):` : '4 Hidden Trophies Waiting in Sandbox:'}</strong>
+        <div class="sheet-callout" style="margin-top:10px;">
+          <strong>${secretsUnlocked.length > 0 ? `Bonus Discoveries Found (${secretsUnlocked.length}/4):` : '4 Bonus Discoveries Waiting in Sandbox:'}</strong>
           ${
             secretsUnlocked.length > 0
               ? secretsUnlocked.map((s) => `${s.name} (${s.symbol})`).join(', ')
-              : 'Jump into Sandbox and experiment with u+u+u (Δ⁺⁺), d+d+d (Δ⁻), Heavy Hydrogen (²H), or a 3rd Electron on Helium!'
+              : 'Jump into Sandbox to discover Triple-Up (u+u+u), Triple-Down (d+d+d), Moon fuel Helium-3 (2p+1n+2e), and Carbon-14 (6p+8n+6e)!'
           }
         </div>
 
         <div class="report-actions">
-          <button type="button" class="btn-primary" id="btn-report-codex">Inspect Completed Codex</button>
-          <button type="button" class="btn-secondary" id="btn-report-sandbox">Hunt Secret Trophies in Sandbox</button>
-          <button type="button" class="btn-secondary" id="btn-report-home">Back to Universe Roadmap</button>
+          <button type="button" class="btn-primary" id="btn-report-codex">Inspect Full Universe Codex</button>
+          <button type="button" class="btn-cyan" id="btn-report-sandbox">Play Free Particle Sandbox</button>
+          <button type="button" class="btn-secondary" id="btn-report-home">Back to Level Select</button>
         </div>
       </div>
     </div>

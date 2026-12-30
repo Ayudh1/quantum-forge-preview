@@ -1,69 +1,84 @@
 .qf-root {
-  /* Particle Observatory Palette (Deep Graphite-Sapphire Vacuum + Warm Gold & Cherenkov Cyan) */
-  --bg-bench: #05090e;
-  --bg-vacuum-top: #091018;
-  --bg-vacuum-mid: #0d1722;
-  --bg-vacuum-low: #11202e;
+  /* Vibe A: Cosmic Toybox Arcade (Kurzgesagt meets Duolingo - vibrant, tactile, playful) */
+  --bg-bench: #0c0920;
+  --bg-space-top: #181340;
+  --bg-space-mid: #1e1852;
+  --bg-space-low: #13234d;
 
-  --surface-panel: rgba(18, 31, 44, 0.78);
-  --surface-panel-strong: rgba(12, 22, 32, 0.94);
-  --surface-panel-hover: rgba(25, 43, 60, 0.88);
-  --surface-locked: rgba(12, 21, 31, 0.58);
+  --surface-card: rgba(36, 31, 86, 0.88);
+  --surface-card-strong: rgba(27, 23, 68, 0.96);
+  --surface-card-bright: rgba(50, 44, 114, 0.92);
+  --surface-locked: rgba(24, 21, 58, 0.65);
 
-  --line-subtle: rgba(160, 198, 224, 0.14);
-  --line-medium: rgba(160, 198, 224, 0.28);
-  --line-warm: rgba(242, 198, 109, 0.45);
+  --line-subtle: rgba(182, 198, 255, 0.18);
+  --line-medium: rgba(182, 198, 255, 0.34);
+  --line-gold: rgba(255, 214, 79, 0.62);
+  --line-mint: rgba(68, 242, 173, 0.56);
 
-  --ink-primary: #f0f5f9;
-  --ink-secondary: #a4bacb;
-  --ink-muted: #6f889c;
-  --ink-dark: #07111a;
+  --ink-primary: #ffffff;
+  --ink-secondary: #cfd8ff;
+  --ink-muted: #98a6de;
+  --ink-dark: #151133;
 
-  /* QCD Quantum Color Charges (Red, Green, Blue -> combine to White-Gold) */
-  --qcd-red: #ea6159;
-  --qcd-red-deep: #b03a33;
-  --qcd-green: #4cc98d;
-  --qcd-green-deep: #298e5e;
-  --qcd-blue: #4ea5eb;
-  --qcd-blue-deep: #276ea8;
-  --qcd-white: #fff4d6;
+  /* Vivid RGB Light Mixer Colors (R + G + B = Pure White!) */
+  --qcd-red: #ff4d6d;
+  --qcd-red-deep: #c9184a;
+  --qcd-green: #2ee59d;
+  --qcd-green-deep: #0fa36b;
+  --qcd-blue: #38b6ff;
+  --qcd-blue-deep: #0d74c7;
+  --qcd-white: #ffffff;
 
-  /* Standard Model Particle Pigments */
-  --particle-up: #f0a84b;
-  --particle-up-ink: #241403;
-  --particle-down: #59b3a7;
-  --particle-down-ink: #04211d;
-  --particle-gluon: #e8cf74;
-  --particle-gluon-ink: #241c03;
-  --particle-electron: #5bc0eb;
-  --particle-electron-ink: #041b26;
-  --particle-proton: #f08a65;
-  --particle-proton-ink: #260d04;
-  --particle-neutron: #9eb3c2;
-  --particle-neutron-ink: #0a161f;
+  /* Candy-Neon Particle Pigments */
+  --particle-up: #ff9f43;
+  --particle-up-lip: #c7620a;
+  --particle-up-ink: #2b1300;
+  --particle-down: #34d399;
+  --particle-down-lip: #0c8a5e;
+  --particle-down-ink: #032619;
+  --particle-gluon: #ffd93d;
+  --particle-gluon-lip: #c98e00;
+  --particle-gluon-ink: #2b1d00;
+  --particle-electron: #38d9ff;
+  --particle-electron-lip: #0a85b8;
+  --particle-electron-ink: #032030;
+  --particle-proton: #ff6b6b;
+  --particle-proton-lip: #c22b38;
+  --particle-proton-ink: #2b060a;
+  --particle-neutron: #a5b4fc;
+  --particle-neutron-lip: #5f6ec7;
+  --particle-neutron-ink: #11143b;
+  --particle-helium: #ffe066;
+  --particle-helium-lip: #cc8a00;
+  --particle-helium-ink: #2b1c00;
 
-  /* Action & Feedback */
-  --accent-primary: #f2c66d;
-  --accent-primary-hover: #f7d68d;
-  --accent-cyan: #5bc0eb;
-  --ok-bg: rgba(16, 56, 46, 0.94);
-  --ok-line: rgba(94, 214, 166, 0.44);
-  --ok-ink: #dcfaf0;
-  --warn-bg: rgba(74, 34, 26, 0.94);
-  --warn-line: rgba(238, 128, 102, 0.48);
-  --warn-ink: #ffe0d6;
-  --secret-bg: rgba(58, 44, 16, 0.95);
-  --secret-line: rgba(242, 198, 109, 0.56);
-  --secret-ink: #fff2cc;
+  /* Arcade Action & Feedback */
+  --accent-gold: #ffd93d;
+  --accent-gold-lip: #cc8b00;
+  --accent-coral: #ff6b8b;
+  --accent-cyan: #48e5ff;
+  --accent-mint: #3ef0a5;
+  --accent-violet: #a78bfa;
 
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --ok-bg: rgba(16, 84, 62, 0.96);
+  --ok-line: rgba(62, 240, 165, 0.65);
+  --ok-ink: #e2fff3;
+  --warn-bg: rgba(108, 30, 56, 0.96);
+  --warn-line: rgba(255, 117, 148, 0.68);
+  --warn-ink: #ffe5ec;
+  --secret-bg: rgba(88, 56, 12, 0.96);
+  --secret-line: rgba(255, 217, 61, 0.72);
+  --secret-ink: #fff6cf;
+
+  /* Playful Rounded Game Typography (Zero Academic Serif!) */
+  --font-display: 'SF Pro Rounded', ui-rounded, 'Nunito', 'Quicksand', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+  --font-sans: 'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-sm: 10px;
-  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
   --radius-lg: 24px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }

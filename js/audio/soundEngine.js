@@ -45,49 +45,58 @@ class QuantumSoundEngine {
   }
 
   playTap() {
-    this.playTone(460, { duration: 0.07, peak: 0.06, endFreq: 540 });
+    this.playTone(500, { duration: 0.07, peak: 0.06, endFreq: 600 });
   }
 
   playQuarkDrop(count) {
-    const notes = [293.66, 369.99, 440.0];
-    const hz = notes[(count - 1) % notes.length];
-    this.playTone(hz, { type: 'sine', duration: 0.22, peak: 0.12 });
-    this.playTone(hz * 1.5, { type: 'triangle', delay: 0.02, duration: 0.14, peak: 0.04 });
+    const notes = [329.63, 392.0, 523.25, 587.33, 659.25, 783.99];
+    const hz = notes[(Math.max(1, count) - 1) % notes.length];
+    this.playTone(hz, { type: 'sine', duration: 0.2, peak: 0.12, endFreq: hz * 1.06 });
+    this.playTone(hz * 1.5, { type: 'triangle', delay: 0.02, duration: 0.14, peak: 0.05 });
     this.vibrate(12);
   }
 
   playGluonBind() {
-    this.playTone(220, { type: 'triangle', duration: 0.35, peak: 0.12, endFreq: 330 });
-    this.playTone(440, { type: 'sine', delay: 0.06, duration: 0.36, peak: 0.1 });
-    this.playTone(659.25, { type: 'sine', delay: 0.13, duration: 0.42, peak: 0.1 });
-    this.vibrate([16, 30, 18]);
+    this.playTone(261.63, { type: 'triangle', duration: 0.3, peak: 0.12, endFreq: 392.0 });
+    this.playTone(523.25, { type: 'sine', delay: 0.06, duration: 0.34, peak: 0.11 });
+    this.playTone(783.99, { type: 'sine', delay: 0.12, duration: 0.44, peak: 0.11 });
+    this.vibrate([16, 28, 20]);
   }
 
   playElectronBloom(shellCount) {
-    const base = shellCount >= 2 ? 587.33 : 493.88;
-    this.playTone(base, { type: 'sine', duration: 0.36, peak: 0.1 });
-    this.playTone(base * 1.5, { type: 'sine', delay: 0.08, duration: 0.4, peak: 0.07 });
-    this.vibrate(15);
+    const scale = [440, 493.88, 587.33, 659.25, 783.99, 880];
+    const base = scale[(Math.max(1, shellCount) - 1) % scale.length];
+    this.playTone(base, { type: 'sine', duration: 0.32, peak: 0.1 });
+    this.playTone(base * 1.5, { type: 'sine', delay: 0.06, duration: 0.34, peak: 0.07 });
+    this.vibrate(14);
   }
 
   playTunnelFuse() {
-    this.playTone(146.83, { type: 'triangle', duration: 0.32, peak: 0.14, endFreq: 293.66 });
-    this.playTone(293.66, { type: 'sine', delay: 0.12, duration: 0.38, peak: 0.11 });
-    this.playTone(440.0, { type: 'sine', delay: 0.2, duration: 0.42, peak: 0.11 });
-    this.playTone(587.33, { type: 'sine', delay: 0.28, duration: 0.5, peak: 0.1 });
-    this.vibrate([22, 35, 28]);
+    this.playTone(196.0, { type: 'triangle', duration: 0.3, peak: 0.14, endFreq: 392.0 });
+    this.playTone(392.0, { type: 'sine', delay: 0.1, duration: 0.36, peak: 0.11 });
+    this.playTone(523.25, { type: 'sine', delay: 0.18, duration: 0.4, peak: 0.11 });
+    this.playTone(783.99, { type: 'sine', delay: 0.26, duration: 0.5, peak: 0.1 });
+    this.vibrate([20, 32, 26]);
   }
 
   playDiscovery() {
     [392.0, 493.88, 587.33, 783.99].forEach((hz, idx) => {
-      this.playTone(hz, { delay: idx * 0.08, duration: 0.42, peak: 0.1 });
+      this.playTone(hz, { delay: idx * 0.075, duration: 0.42, peak: 0.11 });
     });
-    this.vibrate([14, 30, 22]);
+    this.vibrate([14, 28, 22]);
+  }
+
+  playLevelUp() {
+    const notes = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+    notes.forEach((hz, idx) => {
+      this.playTone(hz, { type: idx % 2 === 0 ? 'sine' : 'triangle', delay: idx * 0.075, duration: 0.45, peak: 0.11 });
+    });
+    this.vibrate([18, 28, 18, 28, 32]);
   }
 
   playSecret() {
-    [523.25, 622.25, 783.99, 987.77].forEach((hz, idx) => {
-      this.playTone(hz, { type: 'triangle', delay: idx * 0.07, duration: 0.34, peak: 0.08 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, idx) => {
+      this.playTone(hz, { type: 'triangle', delay: idx * 0.07, duration: 0.34, peak: 0.09 });
     });
     this.vibrate([14, 24, 14]);
   }
@@ -95,14 +104,14 @@ class QuantumSoundEngine {
   playCodexPing() {
     this.playTone(783.99, { type: 'sine', delay: 0, duration: 0.28, peak: 0.1 });
     this.playTone(1046.5, { type: 'sine', delay: 0.07, duration: 0.32, peak: 0.1 });
-    this.playTone(1567.98, { type: 'sine', delay: 0.14, duration: 0.44, peak: 0.08 });
+    this.playTone(1567.98, { type: 'sine', delay: 0.14, duration: 0.46, peak: 0.09 });
     this.vibrate([14, 24, 18]);
   }
 
   playRepelOrWarn() {
-    this.playTone(185, { type: 'triangle', duration: 0.12, peak: 0.11, endFreq: 130 });
-    this.playTone(150, { type: 'triangle', delay: 0.09, duration: 0.14, peak: 0.09, endFreq: 110 });
-    this.vibrate([20, 26, 20]);
+    this.playTone(195, { type: 'triangle', duration: 0.11, peak: 0.11, endFreq: 135 });
+    this.playTone(155, { type: 'triangle', delay: 0.09, duration: 0.14, peak: 0.09, endFreq: 115 });
+    this.vibrate([18, 24, 18]);
   }
 }
 

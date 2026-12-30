@@ -1,4 +1,6 @@
-const STORAGE_KEY = 'qf_progress_v1';
+import { MISSIONS } from '../data/physicsData.js';
+
+const STORAGE_KEY = 'qf_progress_v2';
 const STORAGE_MUTE = 'qf_muted_v1';
 
 function loadJson(key, fallback) {
@@ -20,14 +22,15 @@ function saveJson(key, val) {
 
 function createFreshChamber() {
   return {
-    quarks: [], // { id, kind: 'up'|'down', color: 'R'|'G'|'B', angle, phase }
+    quarks: [], // { id, kind: 'up'|'down', color: 'R'|'G'|'B', bornAt }
     gluonBound: false,
     protons: 0,
     neutrons: 0,
     electrons: 0,
+    lastDropAt: 0,
     nucleusFused: false,
     selectedColor: 'R',
-    forgedFlash: null, // { label, color, startedAt }
+    forgedFlash: null,
   };
 }
 
@@ -87,16 +90,21 @@ class ForgeStore {
     return muted;
   }
 
-  startGuidedRun() {
+  startLevel(levelNum = 1) {
+    const startIdx = levelNum === 2 ? MISSIONS.findIndex((m) => m.level === 2) : 0;
     this.state = {
       ...this.state,
       screen: 'play',
       playMode: 'guided',
-      missionIndex: 0,
+      missionIndex: startIdx >= 0 ? startIdx : 0,
       mistakes: 0,
       chamber: createFreshChamber(),
     };
     this.emit();
+  }
+
+  startGuidedRun() {
+    this.startLevel(1);
   }
 
   startSandbox(tab = 'quark') {
@@ -162,8 +170,8 @@ class ForgeStore {
 
   advanceMission() {
     const nextIndex = this.state.missionIndex + 1;
-    if (nextIndex >= 4) {
-      const accuracy = Math.max(15, Math.round((12 / (12 + this.state.mistakes)) * 100));
+    if (nextIndex >= MISSIONS.length) {
+      const accuracy = Math.max(20, Math.round((20 / (20 + this.state.mistakes)) * 100));
       this.state = {
         ...this.state,
         screen: 'report',
