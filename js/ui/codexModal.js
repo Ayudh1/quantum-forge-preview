@@ -124,6 +124,38 @@ export function openPhysicsTooltip(topicKey) {
   };
 }
 
+export function openRealmFactModal(realm) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot || !realm) return;
+
+  modalRoot.setAttribute('aria-hidden', 'false');
+  modalRoot.classList.add('is-open');
+  modalRoot.innerHTML = `
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="realm-fact-title" id="realm-fact-dialog">
+      <div class="sheet-kicker">${realm.factKicker}</div>
+      <h3 id="realm-fact-title">${realm.factTitle}</h3>
+      <p>${realm.factBody}</p>
+      <div class="tooltip-formula">${realm.factFormula}</div>
+      <div class="sheet-callout"><strong>Play Tip:</strong> ${realm.factTip}</div>
+      <button type="button" class="btn-primary" id="btn-close-realm-fact">Got It, Keep Playing!</button>
+    </div>
+  `;
+
+  const close = () => {
+    modalRoot.classList.remove('is-open');
+    modalRoot.setAttribute('aria-hidden', 'true');
+    modalRoot.innerHTML = '';
+  };
+
+  modalRoot.querySelector('#btn-close-realm-fact')?.addEventListener('click', () => {
+    soundEngine.playTap();
+    close();
+  });
+  modalRoot.onclick = (e) => {
+    if (e.target === modalRoot) close();
+  };
+}
+
 export function openLevelUpModal(onStartLevel2) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;

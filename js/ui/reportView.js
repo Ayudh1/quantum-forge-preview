@@ -67,14 +67,20 @@ export function mountReportView(container) {
         </div>
 
         <div class="report-actions">
-          <button type="button" class="btn-primary" id="btn-report-daily">📅 Play Today's Mystery Forge →</button>
-          <button type="button" class="btn-cyan" id="btn-report-sandbox">🧪 Build Unlimited Pokédex Elements</button>
+          <button type="button" class="btn-primary" id="btn-report-level3">☀️ Continue to Level 3: Ignite the Sun →</button>
+          <button type="button" class="btn-cyan" id="btn-report-daily">📅 Play Today's Mystery Forge →</button>
+          <button type="button" class="btn-secondary" id="btn-report-sandbox">🧪 Build Unlimited Pokédex Elements</button>
           <button type="button" class="btn-secondary" id="btn-report-codex">Inspect Pokédex Sets &amp; Bounties</button>
           <button type="button" class="btn-secondary" id="btn-report-home">Back to Home Hub</button>
         </div>
       </div>
     </div>
   `;
+
+  container.querySelector('#btn-report-level3')?.addEventListener('click', () => {
+    soundEngine.playTap();
+    store.startRealm('tunnel', 0);
+  });
 
   container.querySelector('#btn-report-daily')?.addEventListener('click', () => {
     soundEngine.playTap();

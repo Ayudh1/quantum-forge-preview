@@ -4,7 +4,6 @@ import {
   DISCOVERY_STYLES,
   LEVEL1_CORE_IDS,
   LEVEL2_CORE_IDS,
-  ROADMAP_LEVELS,
   getCoreCodexCount,
   getDailyPuzzleForDate,
   getElementByProtons,
@@ -13,12 +12,12 @@ import {
   getUnlockedBricks,
   getUtcDateKey,
 } from '../data/physicsData.js';
+import { QUANTUM_REALMS } from '../data/realmsData.js';
 import { store } from '../state/store.js';
 import { soundEngine } from '../audio/soundEngine.js';
 import {
   buildDailyShareText,
   openCodexModal,
-  openRoadmapPreview,
   renderCodexPillInner,
   renderMuteIcon,
   shareTextWithFallback,
@@ -75,15 +74,34 @@ export function mountHomeView(container) {
     .map((idx) => `<span class="orbit-dot ${idx < orbit.weekDays ? 'is-lit' : ''}"></span>`)
     .join('');
 
-  const roadmapHtml = ROADMAP_LEVELS.map((lv) => `
-    <button type="button" class="roadmap-card is-minimal" data-roadmap-num="${lv.number}" id="roadmap-lv-${lv.number}">
-      <span class="roadmap-num">${lv.number}</span>
-      <div class="roadmap-meta">
-        <h3>${lv.title}</h3>
-      </div>
-      <span class="roadmap-tag">${lv.tag}</span>
-    </button>
-  `).join('');
+  const realmProgress = state.realmProgress || {};
+  const realmsHtml = QUANTUM_REALMS.map((lv) => {
+    const prog = realmProgress[lv.id] || {};
+    const clearedCount = Array.isArray(prog.clearedStages) ? prog.clearedStages.length : 0;
+    const isAllCleared = clearedCount >= lv.totalStages;
+    let ctaText = 'Play →';
+    if (lv.id === 'decay') {
+      if (prog.bossCleared && prog.bestScore > 0) ctaText = `👑 Best ${prog.bestScore}`;
+      else if (prog.bossCleared) ctaText = '👑 Boss Cleared';
+      else if (prog.bestScore > 0) ctaText = `🔥 Best ${prog.bestScore}`;
+      else ctaText = 'Arcade →';
+    } else if (clearedCount > 0) {
+      ctaText = isAllCleared ? `★ ${clearedCount}/${lv.totalStages}` : `${clearedCount}/${lv.totalStages} →`;
+    }
+    return `
+      <button type="button" class="realm-home-card ${lv.isArcade ? 'is-arcade-featured' : ''}" data-realm-id="${lv.id}" id="btn-realm-${lv.id}">
+        <span class="realm-home-badge is-${lv.accent}">
+          <span class="r-ico">${lv.icon}</span>
+          <span>${lv.number}</span>
+        </span>
+        <div class="realm-home-meta">
+          <h3>${lv.title}</h3>
+          <span class="realm-home-tag">${lv.shortTag}</span>
+        </div>
+        <span class="realm-home-cta ${isAllCleared || prog.bossCleared ? 'is-cleared' : ''}">${ctaText}</span>
+      </button>
+    `;
+  }).join('');
 
   container.innerHTML = `
     <div class="view-screen">
@@ -167,9 +185,10 @@ export function mountHomeView(container) {
         </button>
 
         <div class="section-label">
-          <h2>Next Realms</h2>
+          <h2>Quantum Realms</h2>
+          <span>Levels 3 to 9</span>
         </div>
-        <div class="roadmap-list">${roadmapHtml}</div>
+        <div class="roadmap-list">${realmsHtml}</div>
       </div>
     </div>
   `;
@@ -230,12 +249,11 @@ export function mountHomeView(container) {
     store.startSandbox('atom');
   });
 
-  container.querySelectorAll('.roadmap-card').forEach((btn) => {
+  container.querySelectorAll('.realm-home-card').forEach((btn) => {
     btn.addEventListener('click', () => {
       soundEngine.playTap();
-      const num = btn.getAttribute('data-roadmap-num');
-      const lv = ROADMAP_LEVELS.find((item) => item.number === num);
-      if (lv) openRoadmapPreview(lv);
+      const realmId = btn.getAttribute('data-realm-id');
+      if (realmId) store.startRealm(realmId, 0);
     });
   });
 

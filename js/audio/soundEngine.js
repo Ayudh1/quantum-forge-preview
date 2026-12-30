@@ -199,6 +199,55 @@ class QuantumSoundEngine {
     this.playTone(155, { type: 'triangle', delay: 0.09, duration: 0.14, peak: 0.09, endFreq: 115 });
     this.vibrate([18, 24, 18]);
   }
+
+  playPhotonPass(step = 1) {
+    const base = 580 + Math.min(8, step) * 70;
+    this.playTone(base, { type: 'sine', duration: 0.08, peak: 0.055, endFreq: base * 1.12 });
+  }
+
+  playPhotonBlock() {
+    this.playTone(180, { type: 'triangle', duration: 0.06, peak: 0.04, endFreq: 110 });
+  }
+
+  playLaserCascade(count = 6) {
+    this.playNoiseBurst(0.24, 0.12, 1200);
+    const steps = Math.min(10, Math.max(4, count));
+    for (let i = 0; i < steps; i += 1) {
+      const hz = 320 * Math.pow(1.12, i);
+      this.playTone(hz, { type: 'sawtooth', delay: i * 0.032, duration: 0.18, peak: 0.055, endFreq: hz * 1.18 });
+    }
+    this.playTone(1046.5, { type: 'sine', delay: steps * 0.03, duration: 0.45, peak: 0.11 });
+    this.vibrate([16, 20, 32]);
+  }
+
+  playComboHit(streak = 1) {
+    const semi = Math.min(16, Math.max(0, streak - 1));
+    const hz = 330 * Math.pow(2, semi / 12);
+    this.playTone(hz, { type: 'triangle', duration: 0.12, peak: 0.095, endFreq: hz * 1.08 });
+    this.playTone(hz * 1.5, { type: 'sine', delay: 0.025, duration: 0.11, peak: 0.05 });
+    this.vibrate(10);
+  }
+
+  playGripBurst() {
+    this.stopFuseCharge();
+    this.playNoiseBurst(0.26, 0.15, 950);
+    this.playTone(620, { type: 'sawtooth', duration: 0.22, peak: 0.09, endFreq: 140 });
+    this.playTone(220, { type: 'triangle', delay: 0.04, duration: 0.25, peak: 0.1, endFreq: 85 });
+    this.vibrate([30, 20, 45]);
+  }
+
+  playChillSnap() {
+    const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((hz, idx) => {
+      this.playTone(hz, { type: 'sine', delay: idx * 0.045, duration: 0.85, peak: 0.075 });
+    });
+    this.vibrate([18, 24, 34]);
+  }
+
+  playFlickHot() {
+    this.playTone(440, { type: 'sine', duration: 0.09, peak: 0.07, endFreq: 760 });
+    this.vibrate(8);
+  }
 }
 
 export const soundEngine = new QuantumSoundEngine();

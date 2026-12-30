@@ -50,12 +50,15 @@ class ForgeStore {
       });
 
     this.state = {
-      screen: 'home', // home | play | report
+      screen: 'home', // home | play | report | realm
+      activeRealmId: 'tunnel', // tunnel | polarize | slit | laser | grip | chill | decay
+      activeRealmStage: 0,
+      realmProgress: saved.realmProgress && typeof saved.realmProgress === 'object' ? saved.realmProgress : {},
       playMode: 'guided', // guided | sandbox | daily
       sandboxTab: 'quark', // quark | atom
       batchStep: 1, // 1 | 5 | 10
       ejectMode: false, // true => tapping removes particles (-1)
-      activeBrick: 'heliumBlock', // selected Stellar Core Brick in Sandbox
+      activeBrick: 'heliumBlock', // selected Stellar Nucleus Brick in Sandbox
       hintEnabled: false, // opt-in ? Hint toggle for non-onboarding quests
       missionUsedHint: false,
       missionMistakes: 0,
@@ -99,6 +102,7 @@ class ForgeStore {
       activeDates: this.state.activeDates,
       dailyResults: this.state.dailyResults,
       pinnedBountyZ: this.state.pinnedBountyZ,
+      realmProgress: this.state.realmProgress,
       bestAccuracy: this.state.bestAccuracy,
       completions: this.state.completions,
     });
@@ -225,6 +229,47 @@ class ForgeStore {
       chamber: createFreshChamber(),
     };
     this.emit();
+  }
+
+  startRealm(realmId, stageIndex = 0) {
+    this.state = {
+      ...this.state,
+      screen: 'realm',
+      activeRealmId: realmId,
+      activeRealmStage: stageIndex,
+    };
+    this.emit();
+  }
+
+  recordRealmStageClear(realmId, stageIndex, { bestScore = 0, starForged = false, bossCleared = false } = {}) {
+    const prev = this.state.realmProgress?.[realmId] || {
+      clearedStages: [],
+      bestScore: 0,
+      starForged: false,
+      bossCleared: false,
+    };
+    const clearedSet = new Set(Array.isArray(prev.clearedStages) ? prev.clearedStages : []);
+    if (stageIndex >= 0) clearedSet.add(stageIndex);
+    const updated = {
+      clearedStages: [...clearedSet].sort((a, b) => a - b),
+      bestScore: Math.max(prev.bestScore || 0, bestScore || 0),
+      starForged: Boolean(prev.starForged || starForged),
+      bossCleared: Boolean(prev.bossCleared || bossCleared),
+    };
+    this.state = {
+      ...this.state,
+      realmProgress: {
+        ...(this.state.realmProgress || {}),
+        [realmId]: updated,
+      },
+    };
+    if (updated.starForged) {
+      this.markStarForged(`realm-${realmId}`);
+    }
+    this.recordActiveToday();
+    this.persistProgress();
+    this.emit();
+    return updated;
   }
 
   recordDailyAttempt(attempt, solved = false) {
