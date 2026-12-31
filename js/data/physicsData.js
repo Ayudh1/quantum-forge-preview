@@ -242,20 +242,112 @@ const RAW_PERIODIC_TABLE = [
   'Og|Oganesson|176|The heavyweight champion (#118)! Named after Yuri Oganessian, finishing the entire 7th row!|Its 118 electrons move so fast near light speed that its cloud blurs into a strange quantum gas-solid!',
 ];
 
-const BONUS_GRADIENTS = [
-  { bg: 'linear-gradient(155deg, #ff9ebb, #ff4d79)', spark: '#ff7aa2' },
-  { bg: 'linear-gradient(155deg, #74f2ce, #1fb896)', spark: '#56e8c0' },
-  { bg: 'linear-gradient(155deg, #8ec5ff, #3b82f6)', spark: '#73b3ff' },
-  { bg: 'linear-gradient(155deg, #ffe380, #f59e0b)', spark: '#ffd24d' },
-  { bg: 'linear-gradient(155deg, #d8b4fe, #9333ea)', spark: '#c084fc' },
-  { bg: 'linear-gradient(155deg, #99f6e4, #0d9488)', spark: '#5eead4' },
-];
+export const ELEMENT_FAMILIES = {
+  nonmetal: {
+    key: 'nonmetal',
+    label: 'Nonmetal',
+    color: '#2ee59d',
+    bg: 'linear-gradient(155deg, #5ef5b8, #16a374)',
+  },
+  noble: {
+    key: 'noble',
+    label: 'Noble Gas',
+    color: '#48e5ff',
+    bg: 'linear-gradient(155deg, #74f2ff, #0ea5e9)',
+  },
+  alkali: {
+    key: 'alkali',
+    label: 'Alkali Metal',
+    color: '#ff6b8b',
+    bg: 'linear-gradient(155deg, #ff96ae, #e11d48)',
+  },
+  alkaline: {
+    key: 'alkaline',
+    label: 'Alkaline Earth',
+    color: '#ff9f43',
+    bg: 'linear-gradient(155deg, #ffc478, #ea580c)',
+  },
+  metalloid: {
+    key: 'metalloid',
+    label: 'Metalloid',
+    color: '#2dd4bf',
+    bg: 'linear-gradient(155deg, #5eead4, #0d9488)',
+  },
+  halogen: {
+    key: 'halogen',
+    label: 'Halogen',
+    color: '#ffd93d',
+    bg: 'linear-gradient(155deg, #ffec80, #d97706)',
+  },
+  post: {
+    key: 'post',
+    label: 'Post-Transition',
+    color: '#60a5fa',
+    bg: 'linear-gradient(155deg, #93c5fd, #2563eb)',
+  },
+  transition: {
+    key: 'transition',
+    label: 'Transition Metal',
+    color: '#818cf8',
+    bg: 'linear-gradient(155deg, #a5b4fc, #4f46e5)',
+  },
+  lanthanide: {
+    key: 'lanthanide',
+    label: 'Lanthanide',
+    color: '#c084fc',
+    bg: 'linear-gradient(155deg, #d8b4fe, #9333ea)',
+  },
+  actinide: {
+    key: 'actinide',
+    label: 'Actinide',
+    color: '#f472b6',
+    bg: 'linear-gradient(155deg, #f9a8d4, #db2777)',
+  },
+};
+
+const FAMILY_SETS = {
+  nonmetal: new Set([1, 6, 7, 8, 15, 16, 34]),
+  noble: new Set([2, 10, 18, 36, 54, 86, 118]),
+  alkali: new Set([3, 11, 19, 37, 55, 87]),
+  alkaline: new Set([4, 12, 20, 38, 56, 88]),
+  metalloid: new Set([5, 14, 32, 33, 51, 52]),
+  halogen: new Set([9, 17, 35, 53, 85, 117]),
+  post: new Set([13, 31, 49, 50, 81, 82, 83, 84, 113, 114, 115, 116]),
+};
+
+function getElementFamilyKey(z) {
+  if (z >= 57 && z <= 71) return 'lanthanide';
+  if (z >= 89 && z <= 103) return 'actinide';
+  for (const [key, set] of Object.entries(FAMILY_SETS)) {
+    if (set.has(z)) return key;
+  }
+  return 'transition';
+}
+
+function getPeriodicPlacement(z) {
+  if (z === 1) return { period: 1, group: 1, gridRow: 1, gridCol: 1 };
+  if (z === 2) return { period: 1, group: 18, gridRow: 1, gridCol: 18 };
+  if (z <= 4) return { period: 2, group: z - 2, gridRow: 2, gridCol: z - 2 };
+  if (z <= 10) return { period: 2, group: z + 8, gridRow: 2, gridCol: z + 8 };
+  if (z <= 12) return { period: 3, group: z - 10, gridRow: 3, gridCol: z - 10 };
+  if (z <= 18) return { period: 3, group: z, gridRow: 3, gridCol: z };
+  if (z <= 36) return { period: 4, group: z - 18, gridRow: 4, gridCol: z - 18 };
+  if (z <= 54) return { period: 5, group: z - 36, gridRow: 5, gridCol: z - 36 };
+  if (z <= 56) return { period: 6, group: z - 54, gridRow: 6, gridCol: z - 54 };
+  if (z <= 71) return { period: 6, group: null, gridRow: 9, gridCol: z - 53 };
+  if (z <= 86) return { period: 6, group: z - 68, gridRow: 6, gridCol: z - 68 };
+  if (z <= 88) return { period: 7, group: z - 86, gridRow: 7, gridCol: z - 86 };
+  if (z <= 103) return { period: 7, group: null, gridRow: 10, gridCol: z - 85 };
+  return { period: 7, group: z - 100, gridRow: 7, gridCol: z - 100 };
+}
 
 export const PERIODIC_ELEMENTS = RAW_PERIODIC_TABLE.map((row, idx) => {
   const [symbol, name, typNStr, riddle, fact] = row.split('|');
   const z = idx + 1;
   const typicalNeutrons = Number(typNStr);
-  const style = BONUS_GRADIENTS[idx % BONUS_GRADIENTS.length];
+  const familyKey = getElementFamilyKey(z);
+  const fam = ELEMENT_FAMILIES[familyKey];
+  const place = getPeriodicPlacement(z);
   return {
     z,
     id: `el-${z}`,
@@ -264,8 +356,15 @@ export const PERIODIC_ELEMENTS = RAW_PERIODIC_TABLE.map((row, idx) => {
     typicalNeutrons,
     riddle,
     fact,
-    bg: style.bg,
-    spark: style.spark,
+    family: fam.key,
+    familyLabel: fam.label,
+    familyColor: fam.color,
+    bg: fam.bg,
+    spark: fam.color,
+    period: place.period,
+    group: place.group,
+    gridRow: place.gridRow,
+    gridCol: place.gridCol,
   };
 });
 

@@ -108,7 +108,7 @@ button:focus-visible {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 12px 10px;
   background: rgba(10, 7, 30, 0.76);
   backdrop-filter: blur(10px);
 }
